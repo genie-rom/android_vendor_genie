@@ -1,0 +1,12 @@
+android_app {
+    name: "AgentCore",
+    srcs: ["src/**/*.java"],
+    manifest: "AndroidManifest.xml",
+    certificate: "platform",
+    privileged: true,
+    system_ext_specific: true,
+    platform_apis: true,
+    optimize: {
+        enabled: false,
+    },
+}

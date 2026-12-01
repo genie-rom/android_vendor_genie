@@ -1,0 +1,9 @@
+# agentd: the agent's native daemon, started by init as root.
+type agentd, domain, coredomain;
+type agentd_exec, system_file_type, exec_type, file_type;
+
+init_daemon_domain(agentd)
+
+# Permissive on debug builds. A tight policy comes later, generated with
+# audit2allow from the denials this domain logs.
+userdebug_or_eng(`permissive agentd;')

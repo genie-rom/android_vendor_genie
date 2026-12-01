@@ -1,0 +1,14 @@
+cc_binary {
+    name: "agentd",
+    srcs: ["src/main.cpp"],
+    init_rc: ["agentd.rc"],
+    shared_libs: [
+        "libbase",
+        "liblog",
+        "libselinux",
+    ],
+    cflags: [
+        "-Wall",
+        "-Werror",
+    ],
+}

@@ -1,0 +1,122 @@
+package dev.agent.core;
+
+import android.app.Activity;
+import android.app.role.RoleManager;
+import android.graphics.Insets;
+import android.os.Bundle;
+import android.text.InputType;
+import android.util.TypedValue;
+import android.view.WindowInsets;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+/** Where the user enters the OpenAI API key and picks models. */
+public class SettingsActivity extends Activity {
+    private TextView state;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        AgentSetup.ensure(this);
+        AgentConfig config = new AgentConfig(this);
+        if (config.repairApiKey()) {
+            Toast.makeText(this, "Saved key cleaned up (removed env-line prefix)", Toast.LENGTH_LONG).show();
+        }
+
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        int pad = Math.round(16 * getResources().getDisplayMetrics().density);
+        root.setPadding(pad, pad, pad, pad);
+
+        TextView title = new TextView(this);
+        title.setText("Agent settings");
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+        title.setPadding(0, 0, 0, pad);
+        root.addView(title);
+
+        state = new TextView(this);
+        root.addView(state);
+
+        EditText key = field(root, "OpenAI API key (leave empty to keep the saved one)", "");
+        key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        EditText stt = field(root, "Speech-to-text model", config.sttModel());
+        EditText llm = field(root, "LLM model", config.llmModel());
+        EditText effort = field(root, "Reasoning effort (empty to omit)", config.reasoningEffort());
+
+        Button save = new Button(this);
+        save.setText("Save");
+        save.setOnClickListener(v -> {
+            config.save(key.getText().toString().trim(), stt.getText().toString(),
+                    llm.getText().toString(), effort.getText().toString());
+            key.setText("");
+            refresh(config);
+            Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
+        });
+        root.addView(save);
+
+        Button test = new Button(this);
+        test.setText("Test key");
+        TextView testResult = new TextView(this);
+        test.setOnClickListener(v -> {
+            if (!config.hasApiKey()) {
+                testResult.setText("No API key saved.");
+                return;
+            }
+            test.setEnabled(false);
+            testResult.setText("Testing…");
+            new Thread(() -> {
+                OpenAi api = new OpenAi(config);
+                String sttModel = config.sttModel(), llmModel = config.llmModel();
+                String sttErr = api.checkModel(sttModel);
+                String llmErr = api.checkModel(llmModel);
+                String msg = "STT " + sttModel + ": " + (sttErr == null ? "OK" : sttErr)
+                        + "\nLLM " + llmModel + ": " + (llmErr == null ? "OK" : llmErr);
+                runOnUiThread(() -> {
+                    testResult.setText(msg);
+                    test.setEnabled(true);
+                });
+            }, "key-test").start();
+        });
+        root.addView(test);
+        root.addView(testResult);
+
+        Button clear = new Button(this);
+        clear.setText("Remove API key");
+        clear.setOnClickListener(v -> { config.clearApiKey(); refresh(config); });
+        root.addView(clear);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(root);
+        // Apps are drawn edge to edge; keep content clear of the status and nav bars.
+        scroll.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsets.CONSUMED;
+        });
+        setContentView(scroll);
+        refresh(config);
+    }
+
+    private void refresh(AgentConfig config) {
+        RoleManager roles = getSystemService(RoleManager.class);
+        boolean assistant = roles != null && roles.isRoleHeld(RoleManager.ROLE_ASSISTANT);
+        state.setText("API key: " + config.apiKeyHint()
+                + "\nAssistant role: " + (assistant ? "held" : "not held"));
+    }
+
+    private EditText field(LinearLayout root, String label, String value) {
+        TextView l = new TextView(this);
+        l.setText(label);
+        root.addView(l);
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setText(value);
+        root.addView(e);
+        return e;
+    }
+}
