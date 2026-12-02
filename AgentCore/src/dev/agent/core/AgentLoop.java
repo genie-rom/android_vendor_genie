@@ -81,6 +81,7 @@ final class AgentLoop {
             config.repairApiKey();
             if (!config.hasApiKey()) {
                 overlay.showThenHide("Genie: no OpenAI API key (open Agent settings)", 5000);
+                AgentState.set(AgentState.Phase.ERROR);
                 return;
             }
             OpenAi api = new OpenAi(config);
@@ -91,6 +92,7 @@ final class AgentLoop {
             List<JSONObject> outputs = new ArrayList<>();
             Log.i(TAG, "task: " + text);
             overlay.show("Genie: " + text);
+            AgentState.set(AgentState.Phase.WORKING);
 
             for (int step = 1; step <= MAX_STEPS; step++) {
                 long t1 = System.currentTimeMillis();
@@ -113,6 +115,7 @@ final class AgentLoop {
                     Log.i(TAG, "step " + step + " llm " + llmMs + "ms: done: " + r
                             + " (total " + (System.currentTimeMillis() - t0) + "ms)");
                     overlay.showThenHide("Genie: " + (r.isEmpty() ? "done" : r), 8000);
+                    AgentState.set(AgentState.Phase.DONE);
                     return;
                 }
                 for (JSONObject call : calls) {
@@ -134,10 +137,12 @@ final class AgentLoop {
                 }
             }
             overlay.showThenHide("Genie: stopped after " + MAX_STEPS + " steps", 6000);
+            AgentState.set(AgentState.Phase.ERROR);
             Log.w(TAG, "stopped after " + MAX_STEPS + " steps");
         } catch (Exception e) {
             Log.w(TAG, "task failed", e);
             overlay.showThenHide("Genie: " + e.getMessage(), 8000);
+            AgentState.set(AgentState.Phase.ERROR);
         }
     }
 

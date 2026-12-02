@@ -56,6 +56,7 @@ final class Recorder {
                 if (n <= 0) return new Result(null, "mic read failed");
                 writeLe(pcm, buf, n);
                 double rms = rms(buf, n);
+                AgentState.level((float) (rms / 3000.0));  // drives the home orb
 
                 if (i < CALIBRATION_CHUNKS) {
                     floor += rms / CALIBRATION_CHUNKS;

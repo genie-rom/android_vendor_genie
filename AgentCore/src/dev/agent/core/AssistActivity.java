@@ -78,6 +78,7 @@ public class AssistActivity extends Activity {
         config.repairApiKey();
         if (!config.hasApiKey()) {
             show("No API key", null, "Open Agent settings and add your OpenAI API key.");
+            AgentState.set(AgentState.Phase.ERROR);
             return;
         }
         OpenAi api = new OpenAi(config);
@@ -85,29 +86,36 @@ public class AssistActivity extends Activity {
             String text = typedText;
             if (text == null) {
                 show("Listening…", null, null);
+                AgentState.set(AgentState.Phase.LISTENING);
                 chime();
                 recorder = new Recorder();
                 Recorder.Result r = recorder.record();
                 if (r.wav == null) {
                     Log.i(TAG, "recording ended: " + r.why);
                     show("Didn't catch that", null, r.why);
+                    AgentState.set("cancelled".equals(r.why)
+                            ? AgentState.Phase.IDLE : AgentState.Phase.ERROR);
                     return;
                 }
                 show("Transcribing…", null, null);
+                AgentState.set(AgentState.Phase.THINKING);
                 long t0 = System.currentTimeMillis();
                 text = api.transcribe(r.wav);
                 Log.i(TAG, "stt " + (System.currentTimeMillis() - t0) + "ms: " + text);
                 if (text.isEmpty()) {
                     show("Didn't catch that", null, "empty transcript");
+                    AgentState.set(AgentState.Phase.ERROR);
                     return;
                 }
             }
             show("Working…", text, null);
+            AgentState.set(AgentState.Phase.THINKING);
             // Hand the task to the agent loop and get out of the way, so the
             // agent sees and operates the app underneath, not this panel.
             String err = AgentLoop.start(text);
             if (err != null) {
                 show("Can't start", text, err);
+                AgentState.set(AgentState.Phase.ERROR);
                 return;
             }
             Log.i(TAG, "handed to agent loop: " + text);
@@ -115,6 +123,7 @@ public class AssistActivity extends Activity {
         } catch (Exception e) {
             Log.w(TAG, "turn failed", e);
             show("Something went wrong", null, e.getMessage());
+            AgentState.set(AgentState.Phase.ERROR);
         }
     }
 
@@ -151,6 +160,8 @@ public class AssistActivity extends Activity {
         Window w = getWindow();
         w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         w.setGravity(Gravity.BOTTOM);
+        // Light dim, so the home orb stays visible above the panel while listening.
+        w.setDimAmount(0.2f);
         setFinishOnTouchOutside(true);
     }
 

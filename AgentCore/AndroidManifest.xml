@@ -14,6 +14,28 @@
         android:icon="@android:drawable/ic_btn_speak_now"
         android:allowBackup="false">
 
+        <!-- Genie's home screen: no app grid, only the orb (HomeActivity). Priority 1
+             (honoured for privileged apps) makes it the default home on a fresh image;
+             AgentSetup also claims the HOME role at boot. Trebuchet stays installed
+             for recents and gesture navigation. -->
+        <activity
+            android:name=".HomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:clearTaskOnLaunch="true"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:resumeWhilePausing="true"
+            android:taskAffinity="dev.agent.core.home"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|density"
+            android:theme="@style/GenieHome">
+            <intent-filter android:priority="1">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <!-- Long-press power opens this, as the assistant role holder. -->
         <activity
             android:name=".AssistActivity"
