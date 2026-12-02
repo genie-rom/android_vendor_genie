@@ -16,3 +16,8 @@ PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
 # (system_ext), next to Lineage's own device/lineage/sepolicy/common/private.
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \
     vendor/genie/sepolicy
+
+# Boot animation. Lineage's bootanimation.zip module ships this file instead of
+# generating its own when TARGET_BOOTANIMATION is set (no patch needed); the dark
+# variant is a symlink to it. Regenerate with vendor/genie/bootanimation/generate.sh.
+TARGET_BOOTANIMATION := vendor/genie/bootanimation/bootanimation.zip
