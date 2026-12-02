@@ -17,6 +17,15 @@ PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += \
     vendor/genie/sepolicy
 
+# No navigation bar: no back, home or recents buttons, and (with the default
+# 3-button mode) no navigation gestures either. The agent navigates with its
+# back/home tools. DisplayPolicy reads this override on every device, not only
+# the emulator, and it beats config_showNavigationBar. On this build the bar is
+# Trebuchet's taskbar, which hides itself once SystemUI reports no navigation bar.
+# Emulator: qemu-props overrides this from the AVD, so set hw.mainKeys=yes there.
+PRODUCT_SYSTEM_EXT_PROPERTIES += \
+    qemu.hw.mainkeys=1
+
 # Boot animation. Lineage's bootanimation.zip module ships this file instead of
 # generating its own when TARGET_BOOTANIMATION is set (no patch needed); the dark
 # variant is a symlink to it. Regenerate with vendor/genie/bootanimation/generate.sh.
