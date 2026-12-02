@@ -50,7 +50,9 @@ frame() {
             -channel A -evaluate multiply "$ga" +channel \) -compose over -composite \
         \( sparkle.png -virtual-pixel transparent -distort SRT "$SX,$SY $ss $ang" \
             -channel A -evaluate multiply "$sa" +channel \) -compose over -composite \
-        -resize "${OUT_W}x${OUT_H}" -colors 256 "$out"
+        -resize "${OUT_W}x${OUT_H}" -depth 8 "PNG24:$out"
+    # 8-bit RGB: Android's boot animation draws 16-bit PNGs (ImageMagick Q16's
+    # default after compositing) as a black box.
 }
 
 # Values per frame come from awk: lamp_a dy scale angle sparkle_a glow_a
@@ -97,3 +99,7 @@ zip -0 -q -r "$OUT" desc.txt part0 part1 part2
 convert -delay $((100 / FPS)) -loop 0 part0/*.png part1/*.png part1/*.png part2/*.png \
     -resize 50% "$HERE/preview.gif"
 echo "wrote $OUT ($(du -h "$OUT" | cut -f1)), preview.gif"
+# Lineage's genrule copies TARGET_BOOTANIMATION without declaring it as an input,
+# so an existing build keeps the old copy. In the build tree, before rebuilding:
+echo "then, in the build tree: rm -rf out/soong/.intermediates/vendor/lineage/bootanimation" \
+     "out/target/product/*/product/media/bootanimation.zip"
