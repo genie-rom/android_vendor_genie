@@ -58,6 +58,12 @@ public class AssistActivity extends Activity {
         String typed = null;
         if (intent.getComponent() != null
                 && DEBUG_ALIAS.equals(intent.getComponent().getClassName())) {
+            if (intent.hasExtra("tool")) {
+                // Debug: run one tool directly, no LLM, then get out of the way.
+                AgentLoop.debugTool(intent.getStringExtra("tool"), intent.getStringExtra("args"));
+                finish();
+                return;
+            }
             typed = intent.getStringExtra("text");
         }
         final String typedText = typed;
@@ -96,25 +102,16 @@ public class AssistActivity extends Activity {
                     return;
                 }
             }
-            show("Thinking…", text, null);
-
-            long t1 = System.currentTimeMillis();
-            OpenAi.Turn turn = api.respond(INSTRUCTIONS, text, Tools.definitions());
-            Log.i(TAG, "llm " + (System.currentTimeMillis() - t1) + "ms: "
-                    + (turn.toolName != null ? "tool " + turn.toolName + " " + turn.toolArgs : "text " + turn.text));
-
-            if (turn.toolName != null) {
-                final String name = turn.toolName;
-                final org.json.JSONObject args = turn.toolArgs;
-                runOnUiThread(() -> {
-                    String done = Tools.run(this, name, args);
-                    Log.i(TAG, "tool result: " + done);
-                    status.setText("Done");
-                    reply.setText(done);
-                });
-            } else {
-                show("Agent", text, turn.text.isEmpty() ? "(no reply)" : turn.text);
+            show("Working…", text, null);
+            // Hand the task to the agent loop and get out of the way, so the
+            // agent sees and operates the app underneath, not this panel.
+            String err = AgentLoop.start(text);
+            if (err != null) {
+                show("Can't start", text, err);
+                return;
             }
+            Log.i(TAG, "handed to agent loop: " + text);
+            runOnUiThread(this::finish);
         } catch (Exception e) {
             Log.w(TAG, "turn failed", e);
             show("Something went wrong", null, e.getMessage());

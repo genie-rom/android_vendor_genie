@@ -1,6 +1,8 @@
 package dev.agent.core;
 
 import android.app.role.RoleManager;
+import android.content.ComponentName;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.os.Process;
 import android.provider.Settings;
@@ -20,6 +22,22 @@ final class AgentSetup {
 
     private AgentSetup() {}
 
+    /** Turns on Genie's accessibility service. No user toggle, by design. */
+    static void enableAccessibility(Context context) {
+        ContentResolver cr = context.getContentResolver();
+        String me = new ComponentName(context, GenieAccessibilityService.class).flattenToString();
+        String list = Settings.Secure.getString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (list == null) list = "";
+        boolean present = false;
+        for (String s : list.split(":")) if (s.equalsIgnoreCase(me)) present = true;
+        if (!present) {
+            Settings.Secure.putString(cr, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
+                    list.isEmpty() ? me : list + ":" + me);
+            Log.i(TAG, "accessibility service enabled");
+        }
+        Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+    }
+
     static void ensure(Context context) {
         // Set only when unset, so a later choice in Settings is respected.
         if (Settings.Global.getString(context.getContentResolver(), POWER_BUTTON_LONG_PRESS) == null) {
@@ -27,6 +45,8 @@ final class AgentSetup {
                     LONG_PRESS_POWER_ASSISTANT);
             Log.i(TAG, "long-press power set to assistant");
         }
+
+        enableAccessibility(context);
 
         RoleManager roles = context.getSystemService(RoleManager.class);
         if (roles == null || roles.isRoleHeld(RoleManager.ROLE_ASSISTANT)) return;

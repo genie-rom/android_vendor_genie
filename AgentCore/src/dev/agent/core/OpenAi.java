@@ -16,7 +16,7 @@ import java.util.UUID;
 /** Minimal OpenAI client: transcription and one Responses API turn with tools. */
 final class OpenAi {
     private static final String BASE = "https://api.openai.com/v1";
-    private static final int TIMEOUT_MS = 30_000;
+    private static final int TIMEOUT_MS = 60_000;
 
     static final class ApiException extends IOException {
         ApiException(String msg) { super(msg); }
@@ -107,6 +107,38 @@ final class OpenAi {
         } finally {
             if (c != null) c.disconnect();
         }
+    }
+
+    /**
+     * One Responses API turn over a running conversation (stateless: store=false,
+     * reasoning carried as encrypted content). One tool call per turn.
+     */
+    JSONObject createResponse(String instructions, JSONArray input, JSONArray tools)
+            throws IOException, JSONException {
+        JSONObject req = new JSONObject()
+                .put("model", config.llmModel())
+                .put("instructions", instructions)
+                .put("input", input)
+                .put("tools", tools)
+                .put("parallel_tool_calls", false)
+                .put("store", false);
+        String effort = config.reasoningEffort();
+        if (!effort.isEmpty()) {
+            req.put("reasoning", new JSONObject().put("effort", effort));
+            req.put("include", new JSONArray().put("reasoning.encrypted_content"));
+        }
+        return post("/responses", "application/json", req.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Concatenated output_text of a message item. */
+    static String outputText(JSONObject message) {
+        StringBuilder sb = new StringBuilder();
+        JSONArray content = message.optJSONArray("content");
+        for (int j = 0; content != null && j < content.length(); j++) {
+            JSONObject c = content.optJSONObject(j);
+            if (c != null && "output_text".equals(c.optString("type"))) sb.append(c.optString("text"));
+        }
+        return sb.toString();
     }
 
     private JSONObject post(String path, String contentType, byte[] body)
