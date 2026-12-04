@@ -30,3 +30,8 @@ PRODUCT_SYSTEM_EXT_PROPERTIES += \
 # generating its own when TARGET_BOOTANIMATION is set (no patch needed); the dark
 # variant is a symlink to it. Regenerate with vendor/genie/bootanimation/generate.sh.
 TARGET_BOOTANIMATION := vendor/genie/bootanimation/bootanimation.zip
+
+# Per-machine developer settings, never committed (see .gitignore). For example
+# PRODUCT_ADB_KEYS := vendor/genie/local/adb_keys, so a dev phone's recovery and
+# system trust this computer's adb key even right after Format data.
+-include vendor/genie/local.mk
