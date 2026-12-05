@@ -7,6 +7,8 @@ android_app {
     privileged: true,
     system_ext_specific: true,
     platform_apis: true,
+    // QR decoding for the API-key scanner (external/zxing).
+    static_libs: ["zxing-core"],
     optimize: {
         enabled: false,
     },

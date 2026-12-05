@@ -2,6 +2,7 @@ package dev.agent.core;
 
 import android.app.Activity;
 import android.app.role.RoleManager;
+import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Bundle;
 import android.text.InputType;
@@ -16,13 +17,17 @@ import android.widget.Toast;
 
 /** Where the user enters the OpenAI API key and picks models. */
 public class SettingsActivity extends Activity {
+    private static final int REQ_SCAN = 1;
     private TextView state;
+    private AgentConfig config;
+    private Button test;
+    private TextView testResult;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         AgentSetup.ensure(this);
-        AgentConfig config = new AgentConfig(this);
+        config = new AgentConfig(this);
         if (config.repairApiKey()) {
             Toast.makeText(this, "Saved key cleaned up (removed env-line prefix)", Toast.LENGTH_LONG).show();
         }
@@ -41,6 +46,12 @@ public class SettingsActivity extends Activity {
         state = new TextView(this);
         root.addView(state);
 
+        // Stopgap setup: scan a QR code that holds the key (or an OPENAI_API_KEY=... line).
+        Button scan = new Button(this);
+        scan.setText("Scan API key QR code");
+        scan.setOnClickListener(v -> startActivityForResult(new Intent(this, QrScanActivity.class), REQ_SCAN));
+        root.addView(scan);
+
         EditText key = field(root, "OpenAI API key (leave empty to keep the saved one)", "");
         key.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         EditText stt = field(root, "Speech-to-text model", config.sttModel());
@@ -58,29 +69,10 @@ public class SettingsActivity extends Activity {
         });
         root.addView(save);
 
-        Button test = new Button(this);
+        test = new Button(this);
         test.setText("Test key");
-        TextView testResult = new TextView(this);
-        test.setOnClickListener(v -> {
-            if (!config.hasApiKey()) {
-                testResult.setText("No API key saved.");
-                return;
-            }
-            test.setEnabled(false);
-            testResult.setText("Testing…");
-            new Thread(() -> {
-                OpenAi api = new OpenAi(config);
-                String sttModel = config.sttModel(), llmModel = config.llmModel();
-                String sttErr = api.checkModel(sttModel);
-                String llmErr = api.checkModel(llmModel);
-                String msg = "STT " + sttModel + ": " + (sttErr == null ? "OK" : sttErr)
-                        + "\nLLM " + llmModel + ": " + (llmErr == null ? "OK" : llmErr);
-                runOnUiThread(() -> {
-                    testResult.setText(msg);
-                    test.setEnabled(true);
-                });
-            }, "key-test").start();
-        });
+        testResult = new TextView(this);
+        test.setOnClickListener(v -> testKey());
         root.addView(test);
         root.addView(testResult);
 
@@ -100,6 +92,47 @@ public class SettingsActivity extends Activity {
         });
         setContentView(scroll);
         refresh(config);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_SCAN || data == null) return;
+        if (resultCode != RESULT_OK) {
+            String error = data.getStringExtra("error");
+            if (error != null) Toast.makeText(this, error, Toast.LENGTH_LONG).show();
+            return;
+        }
+        String scanned = AgentConfig.normalizeKey(data.getStringExtra(QrScanActivity.EXTRA_TEXT));
+        if (!scanned.startsWith("sk-")) {
+            Toast.makeText(this, "That QR code doesn't hold an OpenAI API key", Toast.LENGTH_LONG).show();
+            return;
+        }
+        config.save(scanned, config.sttModel(), config.llmModel(), config.reasoningEffort());
+        refresh(config);
+        Toast.makeText(this, "API key saved from QR code", Toast.LENGTH_SHORT).show();
+        testKey();
+    }
+
+    private void testKey() {
+        if (!config.hasApiKey()) {
+            testResult.setText("No API key saved.");
+            return;
+        }
+        test.setEnabled(false);
+        testResult.setText("Testing…");
+        new Thread(() -> {
+            OpenAi api = new OpenAi(config);
+            String sttModel = config.sttModel(), llmModel = config.llmModel();
+            String sttErr = api.checkModel(sttModel);
+            String llmErr = api.checkModel(llmModel);
+            String msg = "STT " + sttModel + ": " + (sttErr == null ? "OK" : sttErr)
+                    + "\nLLM " + llmModel + ": " + (llmErr == null ? "OK" : llmErr);
+            runOnUiThread(() -> {
+                testResult.setText(msg);
+                test.setEnabled(true);
+            });
+        }, "key-test").start();
     }
 
     private void refresh(AgentConfig config) {
