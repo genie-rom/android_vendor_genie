@@ -35,3 +35,24 @@ TARGET_BOOTANIMATION := vendor/genie/bootanimation/bootanimation.zip
 # PRODUCT_ADB_KEYS := vendor/genie/local/adb_keys, so a dev phone's recovery and
 # system trust this computer's adb key even right after Format data.
 -include vendor/genie/local.mk
+
+# Google apps (Play Store, Play services, Google's setup wizard) from
+# vendor/gapps, MindTheGapps synced by manifest/snippets/genie.xml. On by
+# default. To leave them out, set WITH_GMS := false in local.mk or pass
+# WITH_GMS=false on the build command line. This block comes after local.mk so
+# that setting counts. If vendor/gapps was not synced (repo group "gapps"
+# skipped), the build carries on without them.
+# Board variables such as TARGET_ARCH are not set yet while product makefiles
+# run, so the arch comes from the product name: the emulator products end in
+# _x86_64, every phone we build is arm64. Everything lands in /product and
+# /system_ext, so generic_system.mk's /system allowlist is not involved.
+WITH_GMS ?= true
+ifneq ($(WITH_GMS),false)
+  GENIE_GAPPS_ARCH := $(if $(filter %_x86_64,$(TARGET_PRODUCT)),x86_64,arm64)
+  GENIE_GAPPS_MK := vendor/gapps/$(GENIE_GAPPS_ARCH)/$(GENIE_GAPPS_ARCH)-vendor.mk
+  ifneq ($(wildcard $(GENIE_GAPPS_MK)),)
+    $(call inherit-product, $(GENIE_GAPPS_MK))
+  else
+    $(warning Genie: $(GENIE_GAPPS_MK) not found, building without Google apps)
+  endif
+endif
