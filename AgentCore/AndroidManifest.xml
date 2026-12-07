@@ -70,7 +70,24 @@
             </intent-filter>
         </activity>
 
-        <!-- Scans a QR code holding the API key; opened from SettingsActivity. -->
+        <!-- Setup wizard page for the API key. The wizard's script starts it by this
+             action; DEFAULT is required for implicit starts. It takes the wizard's
+             task affinity so the wizard's Finish page, which ends the flow with
+             finishAffinity(), also closes it. -->
+        <activity
+            android:name=".GenieSetupActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="org.lineageos.setupwizard"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            <intent-filter>
+                <action android:name="dev.agent.core.SETUP" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Scans a QR code holding the API key; opened from SettingsActivity
+             and GenieSetupActivity. -->
         <activity
             android:name=".QrScanActivity"
             android:exported="false"
