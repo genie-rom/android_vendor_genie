@@ -70,16 +70,31 @@
             </intent-filter>
         </activity>
 
-        <!-- Setup wizard page for the API key. The wizard's script starts it by this
-             action; DEFAULT is required for implicit starts. It takes the wizard's
-             task affinity so the wizard's Finish page, which ends the flow with
-             finishAffinity(), also closes it. -->
+        <!-- Setup wizard: Genie's welcome page. The wizard script's oem_pre_setup
+             hook starts it by this action (named with our package), before Google's
+             welcome. -->
+        <activity
+            android:name=".GenieWelcomeActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/GenieSetup">
+            <intent-filter>
+                <action android:name="com.android.setupwizard.OEM_PRE_SETUP" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- Setup wizard page for the API key. The wizard script's oem_post_setup
+             hook (or Lineage's own script) starts it by this action; DEFAULT is
+             required for implicit starts. It takes the wizard's task affinity so the
+             wizard's Finish page, which ends the flow with finishAffinity(), also
+             closes it. -->
         <activity
             android:name=".GenieSetupActivity"
             android:exported="true"
             android:excludeFromRecents="true"
             android:taskAffinity="org.lineageos.setupwizard"
-            android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+            android:theme="@style/GenieSetup">
             <intent-filter>
                 <action android:name="dev.agent.core.SETUP" />
                 <category android:name="android.intent.category.DEFAULT" />

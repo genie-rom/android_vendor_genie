@@ -7,8 +7,16 @@ android_app {
     privileged: true,
     system_ext_specific: true,
     platform_apis: true,
-    // QR decoding for the API-key scanner (external/zxing).
-    static_libs: ["zxing-core"],
+    static_libs: [
+        // QR decoding for the API-key scanner (external/zxing).
+        "zxing-core",
+        // Setup wizard pages (GenieSetupPage): the GLIF layout, footer buttons
+        // and theme Google's setup wizard uses, so Genie's pages match it.
+        "androidx.appcompat_appcompat",
+        "com.google.android.material_material",
+        "setupcompat",
+        "setupdesign",
+    ],
     optimize: {
         enabled: false,
     },

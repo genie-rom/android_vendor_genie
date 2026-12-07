@@ -1,4 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="a11y_description">Lets Genie read the screen and operate apps for you.</string>
+
+    <!-- Setup wizard pages (GenieWelcomeActivity, GenieSetupActivity). -->
+    <string name="setup_start">Get started</string>
+    <string name="setup_next">Next</string>
+    <string name="setup_skip">Skip</string>
+
+    <string name="setup_welcome_title">Welcome to Genie</string>
+    <string name="setup_welcome_description">An AI agent is built into this phone. It can use your apps for you. Let\'s set it up.</string>
+
+    <string name="setup_key_title">Connect Genie to OpenAI</string>
+    <string name="setup_key_description">Genie\'s agent uses OpenAI. Scan a QR code that holds your API key, or type it below. The key stays on this phone.\n\nYou can skip this and add it later in Agent settings.</string>
+    <string name="setup_key_scan">Scan API key QR code</string>
+    <string name="setup_key_hint">OpenAI API key (sk-…)</string>
+    <string name="setup_key_state_saved">Saved key: <xliff:g id="hint" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">%1$s</xliff:g></string>
+    <string name="setup_key_state_none">No key saved yet.</string>
+    <string name="setup_key_saved">API key saved</string>
+    <string name="setup_key_missing">Enter or scan a key, or tap Skip</string>
+    <string name="setup_key_invalid">That doesn\'t look like an OpenAI API key</string>
+    <string name="setup_key_qr_invalid">That QR code doesn\'t hold an OpenAI API key</string>
 </resources>

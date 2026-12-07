@@ -12,4 +12,8 @@
         <item name="android:enforceNavigationBarContrast">false</item>
         <item name="android:windowLayoutInDisplayCutoutMode">always</item>
     </style>
+
+    <!-- Setup wizard pages: the GLIF theme Lineage's wizard uses, which matches
+         Google's setup wizard pages. -->
+    <style name="GenieSetup" parent="@style/SudThemeGlifExpressive.DayNight" />
 </resources>
