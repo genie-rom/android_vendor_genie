@@ -55,6 +55,10 @@ public class HomeActivity extends Activity implements AgentState.Listener {
 
         // SCREEN_OFF is a protected system broadcast, so no export flag is needed.
         registerReceiver(screen, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+
+        // First home after setup: AgentSetup skipped its work while the setup
+        // wizard ran (the boot broadcast can arrive mid-setup), so do it now.
+        AgentSetup.ensure(this);
     }
 
     @Override

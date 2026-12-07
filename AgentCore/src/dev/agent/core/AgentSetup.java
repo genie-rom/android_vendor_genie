@@ -12,7 +12,8 @@ import android.util.Log;
 
 /**
  * Makes long-press power open the agent: holds the assistant role and sets the
- * long-press power behaviour to "assistant". Runs at boot and after updates.
+ * long-press power behaviour to "assistant". Runs at boot, after updates and
+ * when home starts, but only once the setup wizard has finished.
  */
 final class AgentSetup {
     private static final String TAG = "AgentCore";
@@ -21,6 +22,9 @@ final class AgentSetup {
     // LONG_PRESS_POWER_ASSISTANT. The setting overrides config_longPressOnPowerBehavior.
     private static final String POWER_BUTTON_LONG_PRESS = "power_button_long_press";
     private static final int LONG_PRESS_POWER_ASSISTANT = 5;
+
+    // Settings.Secure.USER_SETUP_COMPLETE (hidden): 1 once the setup wizard has finished.
+    private static final String USER_SETUP_COMPLETE = "user_setup_complete";
 
     private static final String PREFS = "setup";
     private static final String HOME_CLAIMED = "home_claimed";
@@ -43,7 +47,20 @@ final class AgentSetup {
         Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1);
     }
 
+    /**
+     * Wait for the setup wizard: changing roles, accessibility or the home screen
+     * while it runs breaks its flow (claiming HOME launches home, which lands on a
+     * setup wizard). HomeActivity calls ensure() again once setup is done.
+     */
+    private static boolean setupComplete(Context context) {
+        return Settings.Secure.getInt(context.getContentResolver(), USER_SETUP_COMPLETE, 0) == 1;
+    }
+
     static void ensure(Context context) {
+        if (!setupComplete(context)) {
+            Log.i(TAG, "setup wizard still running; agent setup waits for home");
+            return;
+        }
         // Set only when unset, so a later choice in Settings is respected.
         if (Settings.Global.getString(context.getContentResolver(), POWER_BUTTON_LONG_PRESS) == null) {
             Settings.Global.putInt(context.getContentResolver(), POWER_BUTTON_LONG_PRESS,

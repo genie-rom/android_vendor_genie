@@ -72,9 +72,12 @@
 
         <!-- Setup wizard: Genie's welcome page. The wizard script's oem_pre_setup
              hook starts it by this action (named with our package), before Google's
-             welcome. -->
+             welcome. Google's wizard reaches that hook before the user's storage is
+             unlocked at first boot, so the page must be direct boot aware or the
+             hook is skipped. It touches no credential-encrypted storage. -->
         <activity
             android:name=".GenieWelcomeActivity"
+            android:directBootAware="true"
             android:exported="true"
             android:excludeFromRecents="true"
             android:theme="@style/GenieSetup">
