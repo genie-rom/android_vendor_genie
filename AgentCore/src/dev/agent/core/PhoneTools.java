@@ -223,6 +223,10 @@ final class PhoneTools {
                 return afterAction("Opened YouTube search for \"" + q + "\".");
             }
         });
+
+        add(new Tool(Torch.NAME, Torch.DESCRIPTION, Torch.schema()) {
+            @Override String run(JSONObject a) { return Torch.set(context, a.optBoolean("on")); }
+        });
     }
 
     private void add(Tool t) { tools.put(t.name, t); }
