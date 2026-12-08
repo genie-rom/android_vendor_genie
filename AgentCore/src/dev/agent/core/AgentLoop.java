@@ -114,7 +114,7 @@ final class AgentLoop {
                     .put(new JSONObject().put("role", "user").put("content", text));
             List<JSONObject> outputs = new ArrayList<>();
             Log.i(TAG, "task: " + text);
-            overlay.show("Genie: " + text);
+            if (!DebugLock.isLocked(svc)) overlay.show("Genie: " + text);
             AgentState.set(AgentState.Phase.WORKING);
 
             for (int step = 1; step <= MAX_STEPS; step++) {
@@ -146,7 +146,8 @@ final class AgentLoop {
                     if (cancelled.get()) return stopped(overlay, step);
                     String name = call.getString("name");
                     JSONObject args = new JSONObject(call.optString("arguments", "{}"));
-                    overlay.show("Genie · step " + step + ": " + name + " " + args);
+                    // Locked, the owner sees only the orb: no step-by-step captions.
+                    if (!DebugLock.isLocked(svc)) overlay.show("Genie · step " + step + ": " + name + " " + args);
                     long t2 = System.currentTimeMillis();
                     String result = tools.run(name, args);
                     Log.i(TAG, "step " + step + " llm " + llmMs + "ms, " + name + " " + args

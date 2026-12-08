@@ -89,8 +89,13 @@ val stubPatches =
             public java.util.List<java.lang.String> getRoleHolders(java.lang.String roleName) $stub
             public void addRoleHolderAsUser(java.lang.String roleName, java.lang.String packageName, int flags, android.os.UserHandle user, java.util.concurrent.Executor executor, java.util.function.Consumer<java.lang.Boolean> callback) $stub
             """,
+        "public class StatusBarManager {" to
+            """
+            public void disable(int what) $stub
+            public void disable2(int what) $stub
+            """,
     )
-val stubFiles = listOf("android/app/role/RoleManager.java")
+val stubFiles = listOf("android/app/role/RoleManager.java", "android/app/StatusBarManager.java")
 
 val stubSources by
     tasks.registering(Sync::class) {

@@ -12,6 +12,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.MANAGE_ROLE_HOLDERS" />
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+    <!-- Debug lock: StatusBarManager.disable() hides the shade and navigation. -->
+    <uses-permission android:name="android.permission.STATUS_BAR" />
 
     <application
         android:label="Agent"

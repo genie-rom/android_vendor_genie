@@ -1,6 +1,10 @@
 package dev.agent.core;
 
 import android.accessibilityservice.AccessibilityService;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
@@ -15,6 +19,15 @@ public class GenieAccessibilityService extends AccessibilityService {
 
     private volatile long lastEventMs;
     private StatusOverlay overlay;
+    private OrbCover cover;
+
+    // The lock screen coming and going changes whether the orb cover may show.
+    private final BroadcastReceiver screen = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (cover != null) cover.refresh();
+        }
+    };
 
     /** The connected service, or null if accessibility is off. */
     static GenieAccessibilityService get() { return instance; }
@@ -23,11 +36,24 @@ public class GenieAccessibilityService extends AccessibilityService {
     protected void onServiceConnected() {
         instance = this;
         overlay = new StatusOverlay(this);
+        // Runs whenever this process starts; the status bar flags die with it.
+        DebugLock.apply(this);
+        cover = new OrbCover(this);
+        IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_USER_PRESENT);
+        registerReceiver(screen, f);
+        cover.refresh();
         Log.i(TAG, "accessibility service connected");
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
+        int type = event.getEventType();
+        if (cover != null && (type == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || type == AccessibilityEvent.TYPE_WINDOWS_CHANGED)) {
+            cover.refresh();
+        }
         CharSequence pkg = event.getPackageName();
         if (pkg != null && getPackageName().contentEquals(pkg)) return;  // ignore our own overlay
         lastEventMs = SystemClock.uptimeMillis();
@@ -39,6 +65,10 @@ public class GenieAccessibilityService extends AccessibilityService {
     @Override
     public void onDestroy() {
         if (overlay != null) overlay.hide();
+        if (cover != null) {
+            cover.release();
+            unregisterReceiver(screen);
+        }
         instance = null;
         super.onDestroy();
     }

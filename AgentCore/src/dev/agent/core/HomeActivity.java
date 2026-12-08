@@ -5,7 +5,12 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Insets;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.window.OnBackInvokedDispatcher;
 
 /**
@@ -15,12 +20,15 @@ import android.window.OnBackInvokedDispatcher;
  *
  * Tap the orb: summon the agent (same as long-press power).
  * Long-press the orb: Agent settings.
+ * The lock in the top corner is the debug lock (DebugLock): locked, the owner
+ * sees only the orb; unlocked, the apps the agent drives, the shade and navigation.
  *
  * Trebuchet stays installed: Quickstep provides recents and gesture navigation,
  * using its fallback recents activity while this is the default home.
  */
-public class HomeActivity extends Activity implements AgentState.Listener {
+public class HomeActivity extends Activity implements AgentState.Listener, DebugLock.Listener {
     private GenieOrbView orb;
+    private ImageView lock;
     // Set when the screen goes off; the next time home gets focus, the orb wakes up.
     private boolean wakePending = true;
 
@@ -47,7 +55,27 @@ public class HomeActivity extends Activity implements AgentState.Listener {
             startActivity(new Intent(this, SettingsActivity.class));
             return true;
         });
-        setContentView(orb);
+
+        lock = new ImageView(this);
+        int pad = dp(14);
+        lock.setPadding(pad, pad, pad, pad);
+        lock.setAlpha(0.45f);
+        lock.setOnClickListener(v -> DebugLock.setLocked(this, !DebugLock.isLocked(this)));
+        showLock(DebugLock.isLocked(this));
+
+        FrameLayout root = new FrameLayout(this);
+        root.addView(orb);
+        root.addView(lock, new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP | Gravity.END));
+        // Keep the lock clear of the status bar and cutout.
+        root.setOnApplyWindowInsetsListener((v, insets) -> {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) lock.getLayoutParams();
+            p.topMargin = bars.top + dp(4);
+            p.rightMargin = bars.right + dp(4);
+            lock.setLayoutParams(p);
+            return insets;
+        });
+        setContentView(root);
 
         // Home has nowhere to go back to.
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -55,6 +83,9 @@ public class HomeActivity extends Activity implements AgentState.Listener {
 
         // SCREEN_OFF is a protected system broadcast, so no export flag is needed.
         registerReceiver(screen, new IntentFilter(Intent.ACTION_SCREEN_OFF));
+
+        DebugLock.apply(this);
+        DebugLock.addListener(this);
 
         // First home after setup: AgentSetup skipped its work while the setup
         // wizard ran (the boot broadcast can arrive mid-setup), so do it now.
@@ -64,6 +95,7 @@ public class HomeActivity extends Activity implements AgentState.Listener {
     @Override
     protected void onDestroy() {
         unregisterReceiver(screen);
+        DebugLock.removeListener(this);
         super.onDestroy();
     }
 
@@ -103,6 +135,18 @@ public class HomeActivity extends Activity implements AgentState.Listener {
     @Override
     public void onPhase(AgentState.Phase phase) {
         orb.setPhase(phase);
+    }
+
+    @Override
+    public void onLockChanged(boolean locked) { showLock(locked); }
+
+    private void showLock(boolean locked) {
+        lock.setImageResource(locked ? R.drawable.ic_lock : R.drawable.ic_lock_open);
+        lock.setContentDescription(locked ? "Debug lock: locked" : "Debug lock: unlocked");
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
     }
 
     private void summon() {

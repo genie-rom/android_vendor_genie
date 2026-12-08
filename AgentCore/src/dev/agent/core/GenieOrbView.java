@@ -74,6 +74,7 @@ final class GenieOrbView extends View {
 
     private AgentState.Phase phase = AgentState.Phase.IDLE;
     private boolean asleep = true;
+    private boolean snap;  // next frame jumps straight to the targets
     private boolean running;
     private long lastNanos;
 
@@ -125,6 +126,16 @@ final class GenieOrbView extends View {
     }
 
     void stop() { running = false; }
+
+    /**
+     * Starts awake and already at the current phase's look, with no wake-up
+     * animation: for the orb cover, which must look like the home screen's orb
+     * the moment it appears.
+     */
+    void showSettled() {
+        asleep = false;
+        snap = true;
+    }
 
     void setPhase(AgentState.Phase p) {
         if (p == phase) return;
@@ -225,6 +236,10 @@ final class GenieOrbView extends View {
             tEnergy = 0.03f; tScale = 0.55f; tSpeed = 0.3f; tGlow = 0.25f; tSwirl = 0f;
         }
 
+        if (snap) {
+            snap = false;
+            energy = tEnergy; scale = tScale; lift = tLift; speed = tSpeed; glow = tGlow; swirl = tSwirl;
+        }
         energy = ease(energy, tEnergy, dt, 4f);
         scale = ease(scale, tScale, dt, 5f);
         lift = ease(lift, tLift, dt, 3.5f);
