@@ -37,6 +37,11 @@ final class RealtimeSession implements WebSocket.Listener {
     private static final long IDLE_MS = 8_000;
     private static final long MAX_SESSION_MS = 10 * 60_000;
     private static final long CONNECT_TIMEOUT_MS = 15_000;
+    // Echo gate (sendMic). Mic level is the RMS of 16-bit samples per 40 ms chunk.
+    private static final long ECHO_TAIL_MS = 400;
+    private static final float BARGE_IN_LEVEL = 3500;
+    private static final int BARGE_IN_CHUNKS = 4;  // 160 ms of loud audio
+    private static final byte[] SILENCE = new byte[VoiceInput.CHUNK_BYTES];
     private static final String OPTIONAL_UPDATE_ID = "optional_settings";
 
     static final String INSTRUCTIONS =
@@ -70,6 +75,12 @@ final class RealtimeSession implements WebSocket.Listener {
     private volatile boolean responseWanted;  // a response.create waiting for the active one to end
     private volatile AgentState.Phase phase;
     private int savedMode = AudioManager.MODE_NORMAL;
+    // Echo gate state, session thread only.
+    private long lastPlayingMs;
+    private boolean bargeIn;
+    private int loudChunks;
+    private float echoPeak;
+    private final List<byte[]> recentMic = new ArrayList<>();
 
     RealtimeSession(Context context, AgentConfig config, VoiceInput input, Host host) {
         this.context = context.getApplicationContext();
@@ -135,7 +146,7 @@ final class RealtimeSession implements WebSocket.Listener {
                     for (byte[] h : held) append(h);
                     held.clear();
                 }
-                append(buf);
+                sendMic(buf, now);
 
                 boolean busy = userSpeaking || responseActive || taskPending || !speaker.idle();
                 if (busy) {
@@ -157,6 +168,47 @@ final class RealtimeSession implements WebSocket.Listener {
             if (speaker != null) speaker.release();
             leaveCallAudio();
         }
+    }
+
+    /**
+     * Sends one mic chunk, gated against Genie's own voice. The phone's echo
+     * canceller cannot be relied on (it lets Genie's speech through on some
+     * phones), and the server would take that echo as the user interrupting.
+     * So while Genie speaks, and briefly after, silence goes up instead, until
+     * the mic is clearly loud for a moment: the user talking over Genie. Then
+     * the last few chunks and everything after go up as heard.
+     */
+    private void sendMic(byte[] buf, long now) throws Exception {
+        if (!speaker.idle()) lastPlayingMs = now;
+        boolean echoWindow = now - lastPlayingMs < ECHO_TAIL_MS;
+        if (!echoWindow) {
+            if (bargeIn || echoPeak > 0) {
+                Log.i(TAG, "echo gate: peak mic level while Genie spoke " + Math.round(echoPeak)
+                        + (bargeIn ? ", user talked over it" : "") + " (barge-in above " + BARGE_IN_LEVEL + ")");
+            }
+            bargeIn = false;
+            echoPeak = 0;
+            loudChunks = 0;
+            recentMic.clear();
+            append(buf);
+            return;
+        }
+        if (bargeIn) {
+            append(buf);
+            return;
+        }
+        float level = rms(buf);
+        echoPeak = Math.max(echoPeak, level);
+        recentMic.add(buf.clone());
+        if (recentMic.size() > BARGE_IN_CHUNKS + 2) recentMic.remove(0);
+        loudChunks = level > BARGE_IN_LEVEL ? loudChunks + 1 : 0;
+        if (loudChunks >= BARGE_IN_CHUNKS) {
+            bargeIn = true;
+            for (byte[] h : recentMic) append(h);
+            recentMic.clear();
+            return;
+        }
+        append(SILENCE);
     }
 
     /** Opens the socket and configures the session; session.updated counts ready down. */
