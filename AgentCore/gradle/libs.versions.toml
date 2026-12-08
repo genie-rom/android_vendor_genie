@@ -1,0 +1,9 @@
+[versions]
+agp = "9.4.1"
+zxing = "3.5.3"
+
+[libraries]
+zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

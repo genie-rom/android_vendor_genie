@@ -1,0 +1,5 @@
+# Gradle build (the ROM uses Android.bp)
+.gradle/
+.kotlin/
+build/
+/local.properties
