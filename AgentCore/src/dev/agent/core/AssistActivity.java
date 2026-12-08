@@ -14,9 +14,16 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The M3 slice: chime, listen, transcribe, ask the LLM, run one tool.
- * Opened by long-press power (assistant role), or by adb through the
- * DUMP-guarded DebugAsk alias with a "text" extra that skips the mic.
+ * Summons Genie. Opened by long-press power (assistant role), or by adb through
+ * the DUMP-guarded DebugAsk alias.
+ *
+ * With a Realtime model set (the default), it starts a live voice conversation
+ * in VoiceService and closes. Without one, it runs the older text turn: chime,
+ * listen, transcribe, then hand the words to the agent loop; replies are text.
+ *
+ * DebugAsk extras: "text" runs the agent loop on typed words; "wav" (URL of a
+ * 16-bit WAV) runs a voice conversation with that file as the mic; "tool" and
+ * "args" run one tool directly.
  */
 public class AssistActivity extends Activity {
     private static final String TAG = "AgentCore";
@@ -55,7 +62,7 @@ public class AssistActivity extends Activity {
 
     private void start(Intent intent) {
         if (worker != null && worker.isAlive()) return;
-        String typed = null;
+        String typed = null, wav = null;
         if (intent.getComponent() != null
                 && DEBUG_ALIAS.equals(intent.getComponent().getClassName())) {
             if (intent.hasExtra("tool")) {
@@ -65,6 +72,16 @@ public class AssistActivity extends Activity {
                 return;
             }
             typed = intent.getStringExtra("text");
+            wav = intent.getStringExtra(VoiceService.EXTRA_WAV_URL);
+        }
+        AgentConfig config = new AgentConfig(this);
+        if (typed == null && config.hasApiKey()
+                && (wav != null || !config.realtimeModel().isEmpty())) {
+            // Live voice. Started while this panel is on screen, which is what
+            // lets the service keep the mic after the panel closes.
+            VoiceService.toggle(this, wav);
+            finish();
+            return;
         }
         final String typedText = typed;
         heard.setText("");

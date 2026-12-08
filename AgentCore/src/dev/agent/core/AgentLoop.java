@@ -19,6 +19,10 @@ final class AgentLoop {
     private static final int MAX_STEPS = 25;
     private static final int FULL_SCREENS_KEPT = 2;
     private static final AtomicBoolean running = new AtomicBoolean();
+    private static final AtomicBoolean cancelled = new AtomicBoolean();
+
+    /** Told how a task ended, in one or two sentences (the reply, or why it stopped). */
+    interface Listener { void onFinished(String outcome); }
 
     static final String INSTRUCTIONS =
             "You are Genie, the agent that operates this Android phone for its owner. The owner "
@@ -59,21 +63,40 @@ final class AgentLoop {
     }
 
     /** Starts a task. Returns null on success, or why it could not start. */
-    static String start(String text) {
+    static String start(String text) { return start(text, null); }
+
+    /**
+     * Starts a task; listener (may be null) hears how it ended, on the loop thread.
+     * Returns null on success, or why it could not start.
+     */
+    static String start(String text, Listener listener) {
         GenieAccessibilityService svc = GenieAccessibilityService.get();
         if (svc == null) return "Accessibility service is not connected.";
         if (!running.compareAndSet(false, true)) return "Already working on a task.";
+        cancelled.set(false);
         new Thread(() -> {
+            String outcome = "The task ended unexpectedly.";
             try {
-                run(svc, text);
+                outcome = run(svc, text);
             } finally {
                 running.set(false);
+                if (listener != null) listener.onFinished(outcome);
             }
         }, "agent-loop").start();
         return null;
     }
 
-    private static void run(GenieAccessibilityService svc, String text) {
+    static boolean isRunning() { return running.get(); }
+
+    /** Asks the running task to stop after its current step. False if none is running. */
+    static boolean cancel() {
+        if (!running.get()) return false;
+        cancelled.set(true);
+        return true;
+    }
+
+    /** Runs one task to the end. Returns its outcome for the listener. */
+    private static String run(GenieAccessibilityService svc, String text) {
         StatusOverlay overlay = svc.overlay();
         long t0 = System.currentTimeMillis();
         try {
@@ -82,7 +105,7 @@ final class AgentLoop {
             if (!config.hasApiKey()) {
                 overlay.showThenHide("Genie: no OpenAI API key (open Agent settings)", 5000);
                 AgentState.set(AgentState.Phase.ERROR);
-                return;
+                return "No OpenAI API key is set.";
             }
             OpenAi api = new OpenAi(config);
             PhoneTools tools = new PhoneTools(svc, svc);
@@ -95,6 +118,7 @@ final class AgentLoop {
             AgentState.set(AgentState.Phase.WORKING);
 
             for (int step = 1; step <= MAX_STEPS; step++) {
+                if (cancelled.get()) return stopped(overlay, step);
                 long t1 = System.currentTimeMillis();
                 JSONObject res = api.createResponse(INSTRUCTIONS, input, defs);
                 long llmMs = System.currentTimeMillis() - t1;
@@ -116,9 +140,10 @@ final class AgentLoop {
                             + " (total " + (System.currentTimeMillis() - t0) + "ms)");
                     overlay.showThenHide("Genie: " + (r.isEmpty() ? "done" : r), 8000);
                     AgentState.set(AgentState.Phase.DONE);
-                    return;
+                    return r.isEmpty() ? "Done." : r;
                 }
                 for (JSONObject call : calls) {
+                    if (cancelled.get()) return stopped(overlay, step);
                     String name = call.getString("name");
                     JSONObject args = new JSONObject(call.optString("arguments", "{}"));
                     overlay.show("Genie · step " + step + ": " + name + " " + args);
@@ -139,11 +164,20 @@ final class AgentLoop {
             overlay.showThenHide("Genie: stopped after " + MAX_STEPS + " steps", 6000);
             AgentState.set(AgentState.Phase.ERROR);
             Log.w(TAG, "stopped after " + MAX_STEPS + " steps");
+            return "Stopped after " + MAX_STEPS + " steps without finishing.";
         } catch (Exception e) {
             Log.w(TAG, "task failed", e);
             overlay.showThenHide("Genie: " + e.getMessage(), 8000);
             AgentState.set(AgentState.Phase.ERROR);
+            return "The task failed: " + e.getMessage();
         }
+    }
+
+    private static String stopped(StatusOverlay overlay, int step) {
+        Log.i(TAG, "cancelled at step " + step);
+        overlay.showThenHide("Genie: stopped", 4000);
+        AgentState.set(AgentState.Phase.IDLE);
+        return "Stopped by the user before step " + step + ".";
     }
 
     /** Keeps the last few screens in full; older outputs shrink to their summary line. */

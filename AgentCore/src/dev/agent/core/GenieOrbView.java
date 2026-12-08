@@ -22,6 +22,7 @@ import java.util.ArrayList;
  * Motion cues:
  *  - wake(): screen turned on by the power button; the orb jumps up, blooms, rings out.
  *  - LISTENING (long-press power): rises above the assist panel, swells with the mic.
+ *  - SPEAKING: stays up and pulses with Genie's voice.
  *  - THINKING / WORKING: shrinks a little, spins faster, sparks orbit.
  *  - DONE: green ring. ERROR: amber shake.
  */
@@ -39,6 +40,7 @@ final class GenieOrbView extends View {
             {0xFF8B5CF6, 0xFF06B6D4, 0xFFF472B6},  // WORKING
             {0xFF34D399, 0xFF22D3EE, 0xFF6EE7B7},  // DONE
             {0xFFF97316, 0xFFEF4444, 0xFFF59E0B},  // ERROR
+            {0xFF22D3EE, 0xFFA855F7, 0xFF38BDF8},  // SPEAKING
     };
 
     private final float density;
@@ -193,6 +195,10 @@ final class GenieOrbView extends View {
             case LISTENING:
                 tEnergy = 0.10f + level * 0.22f; tScale = 1.12f + level * 0.2f; tLift = 0.38f;
                 tSpeed = 1.6f; tGlow = 1f; tSwirl = 0f;
+                break;
+            case SPEAKING:
+                tEnergy = 0.08f + level * 0.26f; tScale = 1.06f + level * 0.16f; tLift = 0.38f;
+                tSpeed = 1.3f; tGlow = 1f; tSwirl = 0f;
                 break;
             case THINKING:
                 tEnergy = 0.07f; tScale = 0.9f; tLift = 0.38f;

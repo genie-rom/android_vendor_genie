@@ -8,12 +8,16 @@ final class AgentConfig {
     static final String DEFAULT_STT_MODEL = "gpt-transcribe";
     static final String DEFAULT_LLM_MODEL = "gpt-6.2-sol";
     static final String DEFAULT_REASONING_EFFORT = "low";
+    static final String DEFAULT_REALTIME_MODEL = "gpt-realtime";
+    static final String DEFAULT_VOICE = "marin";
 
     private static final String PREFS = "agent";
     private static final String KEY_API_KEY = "openai_api_key";
     private static final String KEY_STT_MODEL = "stt_model";
     private static final String KEY_LLM_MODEL = "llm_model";
     private static final String KEY_REASONING_EFFORT = "reasoning_effort";
+    private static final String KEY_REALTIME_MODEL = "realtime_model";
+    private static final String KEY_VOICE = "voice";
 
     private final SharedPreferences prefs;
 
@@ -27,6 +31,17 @@ final class AgentConfig {
     String llmModel() { return prefs.getString(KEY_LLM_MODEL, DEFAULT_LLM_MODEL); }
     /** Empty means: do not send a reasoning setting. */
     String reasoningEffort() { return prefs.getString(KEY_REASONING_EFFORT, DEFAULT_REASONING_EFFORT); }
+
+    /** Realtime (speech-to-speech) model. Empty means: no live voice, transcribe and show text. */
+    String realtimeModel() { return prefs.getString(KEY_REALTIME_MODEL, DEFAULT_REALTIME_MODEL); }
+    String voice() { return prefs.getString(KEY_VOICE, DEFAULT_VOICE); }
+
+    void saveVoice(String realtimeModel, String voice) {
+        prefs.edit()
+                .putString(KEY_REALTIME_MODEL, realtimeModel == null ? "" : realtimeModel.trim())
+                .putString(KEY_VOICE, orDefault(voice, DEFAULT_VOICE))
+                .apply();
+    }
 
     void save(String apiKey, String sttModel, String llmModel, String reasoningEffort) {
         SharedPreferences.Editor e = prefs.edit();

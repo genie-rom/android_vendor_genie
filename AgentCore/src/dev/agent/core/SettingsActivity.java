@@ -57,12 +57,16 @@ public class SettingsActivity extends Activity {
         EditText stt = field(root, "Speech-to-text model", config.sttModel());
         EditText llm = field(root, "LLM model", config.llmModel());
         EditText effort = field(root, "Reasoning effort (empty to omit)", config.reasoningEffort());
+        EditText realtime = field(root, "Realtime voice model (empty: no spoken replies, speech-to-text only)",
+                config.realtimeModel());
+        EditText voice = field(root, "Voice", config.voice());
 
         Button save = new Button(this);
         save.setText("Save");
         save.setOnClickListener(v -> {
             config.save(key.getText().toString().trim(), stt.getText().toString(),
                     llm.getText().toString(), effort.getText().toString());
+            config.saveVoice(realtime.getText().toString(), voice.getText().toString());
             key.setText("");
             refresh(config);
             Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show();
@@ -124,12 +128,18 @@ public class SettingsActivity extends Activity {
         new Thread(() -> {
             OpenAi api = new OpenAi(config);
             String sttModel = config.sttModel(), llmModel = config.llmModel();
+            String rtModel = config.realtimeModel();
             String sttErr = api.checkModel(sttModel);
             String llmErr = api.checkModel(llmModel);
             String msg = "STT " + sttModel + ": " + (sttErr == null ? "OK" : sttErr)
                     + "\nLLM " + llmModel + ": " + (llmErr == null ? "OK" : llmErr);
+            if (!rtModel.isEmpty()) {
+                String rtErr = api.checkModel(rtModel);
+                msg += "\nRealtime " + rtModel + ": " + (rtErr == null ? "OK" : rtErr);
+            }
+            final String result = msg;
             runOnUiThread(() -> {
-                testResult.setText(msg);
+                testResult.setText(result);
                 test.setEnabled(true);
             });
         }, "key-test").start();

@@ -11,7 +11,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 final class AgentState {
     /** Order matters: GenieOrbView indexes its palettes by ordinal. */
-    enum Phase { IDLE, LISTENING, THINKING, WORKING, DONE, ERROR }
+    enum Phase { IDLE, LISTENING, THINKING, WORKING, DONE, ERROR, SPEAKING }
 
     interface Listener { void onPhase(Phase phase); }
 
@@ -27,7 +27,7 @@ final class AgentState {
 
     static Phase phase() { return phase; }
 
-    /** Mic loudness while listening, 0 to 1. */
+    /** Mic loudness while listening, or Genie's voice while speaking, 0 to 1. */
     static float level() { return level; }
 
     static void level(float v) { level = Math.max(0f, Math.min(1f, v)); }
@@ -41,7 +41,7 @@ final class AgentState {
 
     private static void apply(Phase p) {
         main.removeCallbacks(toIdle);
-        if (p != Phase.LISTENING) level = 0f;
+        if (p != Phase.LISTENING && p != Phase.SPEAKING) level = 0f;
         if (p == phase) return;
         phase = p;
         for (Listener l : listeners) l.onPhase(p);
