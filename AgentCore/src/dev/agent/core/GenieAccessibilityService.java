@@ -9,6 +9,8 @@ import android.os.SystemClock;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 
+import dev.agent.core.mode.Mode;
+
 /**
  * Genie's eyes and hands: reads every app's UI tree and performs actions on it.
  * Enabled automatically by AgentSetup; the agent loop reaches it through get().
@@ -21,23 +23,25 @@ public class GenieAccessibilityService extends AccessibilityService {
     private StatusOverlay overlay;
     private OrbCover cover;
 
-    // The lock screen coming and going changes whether the orb cover may show.
+    // Screen off returns to agent mode; the lock screen coming and going changes
+    // whether the orb cover may show.
     private final BroadcastReceiver screen = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) Mode.onScreenOff(context);
             if (cover != null) cover.refresh();
         }
     };
 
     /** The connected service, or null if accessibility is off. */
-    static GenieAccessibilityService get() { return instance; }
+    public static GenieAccessibilityService get() { return instance; }
 
     @Override
     protected void onServiceConnected() {
         instance = this;
         overlay = new StatusOverlay(this);
         // Runs whenever this process starts; the status bar flags die with it.
-        DebugLock.apply(this);
+        Mode.apply(this);
         cover = new OrbCover(this);
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
@@ -79,7 +83,7 @@ public class GenieAccessibilityService extends AccessibilityService {
      * Waits for the UI to settle after an action: at least 300 ms, then until no
      * window events for 350 ms, at most 2.5 s.
      */
-    void settle() {
+    public void settle() {
         long start = SystemClock.uptimeMillis();
         SystemClock.sleep(300);
         while (SystemClock.uptimeMillis() - start < 2500) {

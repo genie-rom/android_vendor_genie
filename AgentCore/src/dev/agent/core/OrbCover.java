@@ -12,40 +12,43 @@ import android.view.Gravity;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
+
+import dev.agent.core.mode.Mode;
+import dev.agent.core.mode.ModeSlider;
 
 import java.util.List;
 
 /**
- * While the debug lock is locked, an orb covers every app, so the owner only ever
+ * In agent mode (Mode), an orb covers every app, so the owner only ever
  * sees the orb while the agent operates apps underneath. It goes up as soon as
  * the agent loop starts (before any app opens, so no splash screen flashes) and
  * stays while another app is in front. Genie's own screens (home, settings) are
  * not covered, nor is the lock screen. It looks like the home screen: the status
- * bar stays visible above it, and it has the same debug lock in the same corner.
+ * bar stays visible above it, and it has the same hand-mode slider. Sliding it
+ * here switches to hand mode and reveals the app underneath.
  *
  * The cover is an accessibility overlay. It takes touches while the agent is idle
  * (tap: summon Genie; long-press: go home), so the owner cannot poke an app they
  * cannot see. While the agent loop runs it lets touches through, because the
  * agent's own taps are injected touches and must reach the app below.
  */
-final class OrbCover implements AgentState.Listener, DebugLock.Listener {
+final class OrbCover implements AgentState.Listener, Mode.Listener {
     private final AccessibilityService svc;
     private final WindowManager wm;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable update = this::update;
     private FrameLayout root;
     private GenieOrbView orb;
-    private ImageView lock;
+    private ModeSlider slider;
     private WindowManager.LayoutParams lp;
 
     OrbCover(AccessibilityService svc) {
         this.svc = svc;
         this.wm = svc.getSystemService(WindowManager.class);
         AgentState.addListener(this);
-        DebugLock.addListener(this);
+        Mode.addListener(this);
     }
 
     /** Something changed on screen; re-decide soon (window events come in bursts). */
@@ -56,7 +59,7 @@ final class OrbCover implements AgentState.Listener, DebugLock.Listener {
 
     void release() {
         AgentState.removeListener(this);
-        DebugLock.removeListener(this);
+        Mode.removeListener(this);
         main.removeCallbacks(update);
         main.post(this::remove);
     }
@@ -68,10 +71,10 @@ final class OrbCover implements AgentState.Listener, DebugLock.Listener {
     }
 
     @Override
-    public void onLockChanged(boolean locked) { refresh(); }
+    public void onModeChanged(boolean hand) { refresh(); }
 
     private void update() {
-        boolean cover = DebugLock.isLocked(svc) && !keyguardShowing()
+        boolean cover = !Mode.isHand(svc) && !keyguardShowing()
                 && (AgentLoop.isRunning() || appInFront());
         if (!cover) {
             remove();
@@ -131,24 +134,22 @@ final class OrbCover implements AgentState.Listener, DebugLock.Listener {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
         orb.setOnLongClickListener(v -> svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME));
 
-        // The debug lock, where the home screen has it (a home-sized margin
-        // below the status bar, which this window already starts under).
+        // The hand-mode slider, where the home screen has it. Agent mode hides
+        // navigation, so the bottom inset is normally zero.
         float density = svc.getResources().getDisplayMetrics().density;
-        lock = new ImageView(svc);
-        int pad = Math.round(14 * density);
-        lock.setPadding(pad, pad, pad, pad);
-        lock.setAlpha(0.45f);
-        lock.setImageResource(R.drawable.ic_lock);
-        lock.setContentDescription("Debug lock: locked");
-        lock.setOnClickListener(v -> DebugLock.setLocked(svc, false));
-        int size = Math.round(52 * density), margin = Math.round(4 * density);
-        FrameLayout.LayoutParams lockLp = new FrameLayout.LayoutParams(size, size, Gravity.TOP | Gravity.END);
-        lockLp.topMargin = margin;
-        lockLp.rightMargin = margin;
+        int navBar = wm.getCurrentWindowMetrics().getWindowInsets()
+                .getInsets(WindowInsets.Type.navigationBars()).bottom;
+        slider = new ModeSlider(svc);
+        slider.setListener(() -> Mode.setHand(svc, false));
+        FrameLayout.LayoutParams sliderLp = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        sliderLp.bottomMargin = navBar + Math.round(44 * density);
+        sliderLp.leftMargin = sliderLp.rightMargin = Math.round(32 * density);
 
         root = new FrameLayout(svc);
         root.addView(orb);
-        root.addView(lock, lockLp);
+        root.addView(slider, sliderLp);
 
         lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -168,6 +169,6 @@ final class OrbCover implements AgentState.Listener, DebugLock.Listener {
         try { wm.removeView(root); } catch (IllegalArgumentException ignored) { }
         root = null;
         orb = null;
-        lock = null;
+        slider = null;
     }
 }

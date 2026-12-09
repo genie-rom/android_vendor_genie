@@ -1,19 +1,23 @@
 package dev.agent.core;
 
+import android.app.NotificationManager;
 import android.app.role.RoleManager;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Process;
 import android.provider.Settings;
 import android.util.Log;
 
+import dev.agent.core.mode.Mode;
+import dev.agent.core.notifications.NotificationListener;
+
 /**
- * Makes long-press power open the agent: holds the assistant role and sets the
- * long-press power behaviour to "assistant". Runs at boot, after updates and
- * when home starts, but only once the setup wizard has finished.
+ * Genie's own setup, with no user toggles: long-press power opens the agent
+ * (assistant role, long-press behaviour "assistant"), the accessibility service
+ * and notification listener are on, and home matches the mode (Mode). Runs at
+ * boot, after updates and when home starts, but only once the setup wizard has
+ * finished.
  */
 final class AgentSetup {
     private static final String TAG = "AgentCore";
@@ -25,9 +29,6 @@ final class AgentSetup {
 
     // Settings.Secure.USER_SETUP_COMPLETE (hidden): 1 once the setup wizard has finished.
     private static final String USER_SETUP_COMPLETE = "user_setup_complete";
-
-    private static final String PREFS = "setup";
-    private static final String HOME_CLAIMED = "home_claimed";
 
     private AgentSetup() {}
 
@@ -45,6 +46,15 @@ final class AgentSetup {
             Log.i(TAG, "accessibility service enabled");
         }
         Settings.Secure.putInt(cr, Settings.Secure.ACCESSIBILITY_ENABLED, 1);
+    }
+
+    /** Grants Genie's notification listener its access (get_notifications). No user toggle. */
+    static void enableNotificationListener(Context context) {
+        NotificationManager nm = context.getSystemService(NotificationManager.class);
+        ComponentName me = new ComponentName(context, NotificationListener.class);
+        if (nm == null || nm.isNotificationListenerAccessGranted(me)) return;
+        nm.setNotificationListenerAccessGranted(me, true);
+        Log.i(TAG, "notification listener enabled");
     }
 
     /**
@@ -69,6 +79,7 @@ final class AgentSetup {
         }
 
         enableAccessibility(context);
+        enableNotificationListener(context);
 
         RoleManager roles = context.getSystemService(RoleManager.class);
         if (roles == null) return;
@@ -77,32 +88,7 @@ final class AgentSetup {
                     Process.myUserHandle(), context.getMainExecutor(),
                     ok -> Log.i(TAG, "assistant role " + (ok ? "taken" : "NOT taken")));
         }
-        claimHome(context, roles);
-    }
-
-    /**
-     * Makes HomeActivity the default home, once. On a fresh image the HOME intent
-     * filter's priority may already pick it; this also covers devices whose data
-     * already has Trebuchet as home. A later choice in Settings is respected.
-     * Back to Trebuchet: adb shell cmd role add-role-holder android.app.role.HOME com.android.launcher3
-     */
-    private static void claimHome(Context context, RoleManager roles) {
-        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        if (prefs.getBoolean(HOME_CLAIMED, false)) return;
-        String me = context.getPackageName();
-        if (roles.getRoleHolders(RoleManager.ROLE_HOME).contains(me)) {
-            prefs.edit().putBoolean(HOME_CLAIMED, true).apply();
-            return;
-        }
-        roles.addRoleHolderAsUser(RoleManager.ROLE_HOME, me, 0, Process.myUserHandle(),
-                context.getMainExecutor(), ok -> {
-                    Log.i(TAG, "home role " + (ok ? "taken" : "NOT taken"));
-                    if (!ok) return;
-                    prefs.edit().putBoolean(HOME_CLAIMED, true).apply();
-                    // Show the new home now rather than on the next Home press.
-                    context.startActivity(new Intent(Intent.ACTION_MAIN)
-                            .addCategory(Intent.CATEGORY_HOME)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                });
+        // Home is Genie's orb in agent mode and the launcher in hand mode.
+        Mode.syncHome(context);
     }
 }

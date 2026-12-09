@@ -23,16 +23,11 @@ import android.widget.TextView;
  *
  * DebugAsk extras: "text" runs the agent loop on typed words; "wav" (URL of a
  * 16-bit WAV) runs a voice conversation with that file as the mic; "tool" and
- * "args" run one tool directly.
+ * "args" run one tool directly; "agentd" (any value) checks the link to agentd.
  */
 public class AssistActivity extends Activity {
     private static final String TAG = "AgentCore";
     private static final String DEBUG_ALIAS = "dev.agent.core.DebugAsk";
-
-    private static final String INSTRUCTIONS =
-            "You are the voice agent on this phone. The user speaks English, Hindi, or a mix "
-            + "of both. If one of your tools fits the request, call it. Otherwise reply in one "
-            + "or two short sentences, in the user's language.";
 
     private TextView status;
     private TextView heard;
@@ -65,6 +60,12 @@ public class AssistActivity extends Activity {
         String typed = null, wav = null;
         if (intent.getComponent() != null
                 && DEBUG_ALIAS.equals(intent.getComponent().getClassName())) {
+            if (intent.hasExtra("agentd")) {
+                // Debug: check the connection to agentd (ping, then a root exec).
+                AgentLoop.debugAgentd();
+                finish();
+                return;
+            }
             if (intent.hasExtra("tool")) {
                 // Debug: run one tool directly, no LLM, then get out of the way.
                 AgentLoop.debugTool(intent.getStringExtra("tool"), intent.getStringExtra("args"));

@@ -1,0 +1,114 @@
+{
+  "version": 1,
+  "tools": [
+    {
+      "name": "read_screen",
+      "description": "Read the current screen of the frontmost app as numbered elements. Use it to see where you are. Element ids are valid until the screen changes.",
+      "for": ["task"],
+      "risk": "read",
+      "run": { "use": "screen", "op": "read" }
+    },
+    {
+      "name": "tap",
+      "description": "Tap a screen element by its id from the latest screen.",
+      "params": {
+        "id": { "type": "integer", "description": "Element id from the latest screen" }
+      },
+      "for": ["task"],
+      "risk": "act",
+      "run": { "use": "screen", "op": "tap", "id": "{id}" }
+    },
+    {
+      "name": "type",
+      "description": "Replace the text in an editable field. Set submit to true to press the keyboard's enter/search key afterwards.",
+      "params": {
+        "id": { "type": "integer", "description": "Id of an editable field from the latest screen" },
+        "text": { "type": "string", "description": "Text to put in the field" },
+        "submit": { "type": "boolean", "description": "Press enter/search after typing" }
+      },
+      "for": ["task"],
+      "risk": "act",
+      "run": { "use": "screen", "op": "type", "id": "{id}", "text": "{text}", "submit": "{submit}" }
+    },
+    {
+      "name": "scroll",
+      "description": "Scroll a list. Use id 0 to scroll the main list on screen.",
+      "params": {
+        "id": { "type": "integer", "description": "Id of a scrollable element, or 0" },
+        "direction": { "type": "string", "enum": ["down", "up"], "description": "down shows more below, up goes back" }
+      },
+      "for": ["task"],
+      "risk": "act",
+      "run": { "use": "screen", "op": "scroll", "id": "{id}", "direction": "{direction}" }
+    },
+    {
+      "name": "back",
+      "description": "Press the system back button.",
+      "for": ["task"],
+      "risk": "act",
+      "run": { "use": "screen", "op": "back" }
+    },
+    {
+      "name": "home",
+      "description": "Go to the home screen.",
+      "for": ["task"],
+      "risk": "act",
+      "run": { "use": "screen", "op": "home" }
+    },
+    {
+      "name": "open_app",
+      "description": "Open an installed app by name (for example Settings, Clock, Contacts, Messages, Browser).",
+      "params": {
+        "name": { "type": "string", "description": "App name as shown in the launcher" }
+      },
+      "for": ["task"],
+      "risk": "act",
+      "run": { "use": "screen", "op": "open_app", "name": "{name}" }
+    },
+    {
+      "name": "youtube_search",
+      "description": "Open YouTube search results for a query. Prefer this over operating the YouTube UI.",
+      "params": {
+        "query": { "type": "string", "description": "What to search for, in the user's words" }
+      },
+      "for": ["task"],
+      "risk": "act",
+      "run": {
+        "use": "intent",
+        "action": "android.intent.action.VIEW",
+        "data": "https://www.youtube.com/results?search_query={query|url}"
+      },
+      "says": "Opened YouTube search for \"{query}\".",
+      "then": "screen"
+    },
+    {
+      "name": "flashlight",
+      "description": "Turn the phone's flashlight (torch) on or off. Use this instead of opening an app.",
+      "params": {
+        "on": { "type": "boolean", "description": "true turns it on, false turns it off" }
+      },
+      "for": ["task", "voice"],
+      "risk": "act",
+      "run": { "use": "camera", "op": "torch", "on": "{on}" }
+    },
+    {
+      "name": "time",
+      "description": "The phone's current date, time and time zone.",
+      "for": ["task", "voice"],
+      "risk": "read",
+      "context": "Now",
+      "run": { "use": "shell", "argv": ["date", "+%A %d %B %Y, %I:%M %p %Z (UTC%z)"] }
+    },
+    {
+      "name": "get_notifications",
+      "description": "What came in on the phone: notifications from the last N minutes (messages, calls, deliveries, alerts), including ones already dismissed. Use it for questions like \"what did I miss?\".",
+      "params": {
+        "since_minutes": { "type": "integer", "description": "How far back to look, in minutes (60 for the past hour)" },
+        "app": { "type": "string", "description": "Only this app (name or package), or empty for all apps" }
+      },
+      "for": ["task", "voice"],
+      "risk": "read",
+      "run": { "use": "notifications", "op": "recent", "since_minutes": "{since_minutes}", "app": "{app}" }
+    }
+  ]
+}

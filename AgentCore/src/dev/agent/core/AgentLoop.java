@@ -2,6 +2,10 @@ package dev.agent.core;
 
 import android.util.Log;
 
+import dev.agent.core.agentd.AgentdClient;
+import dev.agent.core.mode.Mode;
+import dev.agent.core.tools.Toolbox;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -10,9 +14,10 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * The M4 observe-act loop: the LLM calls phone tools, sees each result (with the
- * new screen), and continues until it replies in text. Dry-run: risky taps are
- * blocked by Gate. Runs on its own thread inside the accessibility service.
+ * The M4 observe-act loop: the LLM calls phone tools (Toolbox, from assets/tools.json),
+ * sees each result (with the new screen), and continues until it replies in text.
+ * Dry-run: risky taps and "confirm" tools are blocked. Runs on its own thread
+ * inside the accessibility service.
  */
 final class AgentLoop {
     private static final String TAG = "AgentCore";
@@ -27,7 +32,7 @@ final class AgentLoop {
     static final String INSTRUCTIONS =
             "You are Genie, the agent that operates this Android phone for its owner. The owner "
             + "speaks English, Hindi, or a mix of both. Work in small steps with your tools.\n"
-            + "- Prefer direct tools (flashlight, youtube_search, open_app) over operating the UI.\n"
+            + "- Prefer direct tools over operating the UI; touch tools are for apps with no other way.\n"
             + "- The owner sees only Genie's orb, never the apps you operate, and cannot tap, "
             + "swipe or open anything. Never tell them to do something on the screen; do it "
             + "yourself, or say what blocks you.\n"
@@ -43,7 +48,7 @@ final class AgentLoop {
 
     private AgentLoop() {}
 
-    private static PhoneTools debugTools;
+    private static Toolbox debugTools;
 
     /**
      * Debug: runs one tool directly, no LLM (DebugAsk with extras tool and args).
@@ -55,7 +60,7 @@ final class AgentLoop {
         new Thread(() -> {
             try {
                 synchronized (AgentLoop.class) {
-                    if (debugTools == null) debugTools = new PhoneTools(svc, svc);
+                    if (debugTools == null) debugTools = Toolbox.forTask(svc);
                 }
                 String result = debugTools.run(name, new JSONObject(argsJson == null ? "{}" : argsJson));
                 Log.i(TAG, "debug tool " + name + " " + argsJson + " -> " + result);
@@ -63,6 +68,19 @@ final class AgentLoop {
                 Log.w(TAG, "debug tool failed", e);
             }
         }, "debug-tool").start();
+    }
+
+    /** Debug: pings agentd and runs date as root through it (DebugAsk with extra agentd). */
+    static void debugAgentd() {
+        new Thread(() -> {
+            try {
+                Log.i(TAG, "agentd ping -> " + AgentdClient.ping());
+                Log.i(TAG, "agentd exec date -> "
+                        + AgentdClient.exec(List.of("/system/bin/date"), 2000));
+            } catch (Exception e) {
+                Log.w(TAG, "agentd: " + e.getMessage());
+            }
+        }, "debug-agentd").start();
     }
 
     /** Starts a task. Returns null on success, or why it could not start. */
@@ -111,14 +129,14 @@ final class AgentLoop {
                 return "No OpenAI API key is set.";
             }
             OpenAi api = new OpenAi(config);
-            PhoneTools tools = new PhoneTools(svc, svc);
-            JSONArray defs = tools.definitions();
-            String instructions = INSTRUCTIONS + "\n" + Clock.line();
+            Toolbox tools = Toolbox.forTask(svc);
+            JSONArray defs = tools.definitions(true);
+            String instructions = INSTRUCTIONS + "\n" + tools.context();
             JSONArray input = new JSONArray()
                     .put(new JSONObject().put("role", "user").put("content", text));
             List<JSONObject> outputs = new ArrayList<>();
             Log.i(TAG, "task: " + text);
-            if (!DebugLock.isLocked(svc)) overlay.show("Genie: " + text);
+            if (Mode.isHand(svc)) overlay.show("Genie: " + text);
             AgentState.set(AgentState.Phase.WORKING);
 
             for (int step = 1; step <= MAX_STEPS; step++) {
@@ -150,8 +168,8 @@ final class AgentLoop {
                     if (cancelled.get()) return stopped(overlay, step);
                     String name = call.getString("name");
                     JSONObject args = new JSONObject(call.optString("arguments", "{}"));
-                    // Locked, the owner sees only the orb: no step-by-step captions.
-                    if (!DebugLock.isLocked(svc)) overlay.show("Genie · step " + step + ": " + name + " " + args);
+                    // In agent mode the owner sees only the orb: no step-by-step captions.
+                    if (Mode.isHand(svc)) overlay.show("Genie · step " + step + ": " + name + " " + args);
                     long t2 = System.currentTimeMillis();
                     String result = tools.run(name, args);
                     Log.i(TAG, "step " + step + " llm " + llmMs + "ms, " + name + " " + args

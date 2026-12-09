@@ -4,7 +4,7 @@
 //   adb install -r build/outputs/apk/debug/AgentCore-debug.apk
 //   adb shell am start -a android.intent.action.MAIN -c android.intent.category.HOME
 //
-// Same src/, res/ and AndroidManifest.xml as the ROM's Soong build, minus Genie's
+// Same src/, res/, assets/ and AndroidManifest.xml as the ROM's Soong build, minus Genie's
 // two setup wizard pages (GenieWelcomeActivity, GenieSetupActivity). Those need
 // setupcompat/setupdesign from the Android tree and run only in the setup wizard,
 // after a factory reset, which also removes this build: the wizard always runs
@@ -94,8 +94,17 @@ val stubPatches =
             public void disable(int what) $stub
             public void disable2(int what) $stub
             """,
+        "public class NotificationManager {" to
+            """
+            public void setNotificationListenerAccessGranted(android.content.ComponentName listener, boolean granted) $stub
+            """,
     )
-val stubFiles = listOf("android/app/role/RoleManager.java", "android/app/StatusBarManager.java")
+val stubFiles =
+    listOf(
+        "android/app/role/RoleManager.java",
+        "android/app/StatusBarManager.java",
+        "android/app/NotificationManager.java",
+    )
 
 val stubSources by
     tasks.registering(Sync::class) {
@@ -159,6 +168,7 @@ android {
         manifest.srcFile(trimmed.get().file("AndroidManifest.xml").asFile)
         java.setSrcDirs(listOf(trimmed.get().dir("java").asFile))
         res.setSrcDirs(listOf(trimmed.get().dir("res").asFile))
+        assets.setSrcDirs(listOf("assets"))  // tools.json
     }
 
     signingConfigs {

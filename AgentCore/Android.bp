@@ -2,6 +2,8 @@ android_app {
     name: "AgentCore",
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
+    // tools.json: every agent tool, as data (dev.agent.core.tools).
+    asset_dirs: ["assets"],
     manifest: "AndroidManifest.xml",
     certificate: "platform",
     privileged: true,

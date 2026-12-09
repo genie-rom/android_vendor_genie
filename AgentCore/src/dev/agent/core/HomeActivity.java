@@ -10,8 +10,10 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.window.OnBackInvokedDispatcher;
+
+import dev.agent.core.mode.Mode;
+import dev.agent.core.mode.ModeSlider;
 
 /**
  * Genie's home screen: no app grid, no icons, only the orb. The agent is the way
@@ -20,15 +22,15 @@ import android.window.OnBackInvokedDispatcher;
  *
  * Tap the orb: summon the agent (same as long-press power).
  * Long-press the orb: Agent settings.
- * The lock in the top corner is the debug lock (DebugLock): locked, the owner
- * sees only the orb; unlocked, the apps the agent drives, the shade and navigation.
+ * The slider at the bottom switches to hand mode (Mode), where Trebuchet is home
+ * and the phone works as usual; the screen going off brings this screen back.
  *
  * Trebuchet stays installed: Quickstep provides recents and gesture navigation,
  * using its fallback recents activity while this is the default home.
  */
-public class HomeActivity extends Activity implements AgentState.Listener, DebugLock.Listener {
+public class HomeActivity extends Activity implements AgentState.Listener {
     private GenieOrbView orb;
-    private ImageView lock;
+    private ModeSlider slider;
     // Set when the screen goes off; the next time home gets focus, the orb wakes up.
     private boolean wakePending = true;
 
@@ -56,23 +58,21 @@ public class HomeActivity extends Activity implements AgentState.Listener, Debug
             return true;
         });
 
-        lock = new ImageView(this);
-        int pad = dp(14);
-        lock.setPadding(pad, pad, pad, pad);
-        lock.setAlpha(0.45f);
-        lock.setOnClickListener(v -> DebugLock.setLocked(this, !DebugLock.isLocked(this)));
-        showLock(DebugLock.isLocked(this));
+        slider = new ModeSlider(this);
+        slider.setListener(() -> Mode.setHand(this, true));
 
         FrameLayout root = new FrameLayout(this);
         root.addView(orb);
-        root.addView(lock, new FrameLayout.LayoutParams(dp(52), dp(52), Gravity.TOP | Gravity.END));
-        // Keep the lock clear of the status bar and cutout.
+        root.addView(slider, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        // Keep the slider clear of the navigation area, with room to breathe.
         root.setOnApplyWindowInsetsListener((v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) lock.getLayoutParams();
-            p.topMargin = bars.top + dp(4);
-            p.rightMargin = bars.right + dp(4);
-            lock.setLayoutParams(p);
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            FrameLayout.LayoutParams p = (FrameLayout.LayoutParams) slider.getLayoutParams();
+            p.bottomMargin = bars.bottom + dp(44);
+            p.leftMargin = p.rightMargin = dp(32);
+            slider.setLayoutParams(p);
             return insets;
         });
         setContentView(root);
@@ -84,8 +84,7 @@ public class HomeActivity extends Activity implements AgentState.Listener, Debug
         // SCREEN_OFF is a protected system broadcast, so no export flag is needed.
         registerReceiver(screen, new IntentFilter(Intent.ACTION_SCREEN_OFF));
 
-        DebugLock.apply(this);
-        DebugLock.addListener(this);
+        Mode.apply(this);
 
         // First home after setup: AgentSetup skipped its work while the setup
         // wizard ran (the boot broadcast can arrive mid-setup), so do it now.
@@ -95,7 +94,6 @@ public class HomeActivity extends Activity implements AgentState.Listener, Debug
     @Override
     protected void onDestroy() {
         unregisterReceiver(screen);
-        DebugLock.removeListener(this);
         super.onDestroy();
     }
 
@@ -107,6 +105,7 @@ public class HomeActivity extends Activity implements AgentState.Listener, Debug
         AgentState.addListener(this);
         orb.setPhase(AgentState.phase());
         orb.start();
+        slider.reset();
     }
 
     @Override
@@ -135,14 +134,6 @@ public class HomeActivity extends Activity implements AgentState.Listener, Debug
     @Override
     public void onPhase(AgentState.Phase phase) {
         orb.setPhase(phase);
-    }
-
-    @Override
-    public void onLockChanged(boolean locked) { showLock(locked); }
-
-    private void showLock(boolean locked) {
-        lock.setImageResource(locked ? R.drawable.ic_lock : R.drawable.ic_lock_open);
-        lock.setContentDescription(locked ? "Debug lock: locked" : "Debug lock: unlocked");
     }
 
     private int dp(int v) {

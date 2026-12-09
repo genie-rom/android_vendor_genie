@@ -12,13 +12,13 @@ import java.util.List;
  * One snapshot of the frontmost app's UI, as a compact numbered list for the
  * model. Element ids index into nodes, so tap(3) acts on exactly that node.
  */
-final class Screen {
+public final class Screen {
     private static final int MAX_ELEMENTS = 120;
     private static final int MAX_VISITED = 1500;
     private static final int MAX_LABEL = 80;
 
     final String pkg;
-    final List<AccessibilityNodeInfo> nodes = new ArrayList<>();
+    public final List<AccessibilityNodeInfo> nodes = new ArrayList<>();
     final List<String> labels = new ArrayList<>();
     /** Label plus the view's resource id, for the risk check on icon-only controls. */
     final List<String> riskTexts = new ArrayList<>();
@@ -29,7 +29,7 @@ final class Screen {
     private Screen(String pkg) { this.pkg = pkg; }
 
     /** Captures the frontmost window that is not Genie's own. */
-    static Screen capture(AccessibilityService svc) {
+    public static Screen capture(AccessibilityService svc) {
         AccessibilityNodeInfo root = frontRoot(svc);
         Screen s = new Screen(root == null || root.getPackageName() == null
                 ? "unknown" : root.getPackageName().toString());
@@ -44,17 +44,17 @@ final class Screen {
         return s;
     }
 
-    String render() { return out.toString(); }
+    public String render() { return out.toString(); }
 
-    AccessibilityNodeInfo node(int id) {
+    public AccessibilityNodeInfo node(int id) {
         return id >= 1 && id <= nodes.size() ? nodes.get(id - 1) : null;
     }
 
-    String label(int id) {
+    public String label(int id) {
         return id >= 1 && id <= labels.size() ? labels.get(id - 1) : "";
     }
 
-    String riskText(int id) {
+    public String riskText(int id) {
         return id >= 1 && id <= riskTexts.size() ? riskTexts.get(id - 1) : "";
     }
 
