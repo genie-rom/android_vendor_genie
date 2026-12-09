@@ -2,3 +2,5 @@ service agentd /system/bin/agentd
     class main
     user root
     group root
+    # AgentCore (system uid) connects here; see src/Server.h.
+    socket agentd stream 0660 root system

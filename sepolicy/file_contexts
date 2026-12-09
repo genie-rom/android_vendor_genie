@@ -1,1 +1,2 @@
 /system/bin/agentd    u:object_r:agentd_exec:s0
+/dev/socket/agentd    u:object_r:agentd_socket:s0

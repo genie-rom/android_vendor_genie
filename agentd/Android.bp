@@ -1,9 +1,11 @@
 cc_binary {
     name: "agentd",
-    srcs: ["src/main.cpp"],
+    srcs: ["src/*.cpp"],
     init_rc: ["agentd.rc"],
     shared_libs: [
         "libbase",
+        "libcutils",
+        "libjsoncpp",
         "liblog",
         "libselinux",
     ],
@@ -11,4 +13,13 @@ cc_binary {
         "-Wall",
         "-Werror",
     ],
+    required: ["agentd.allow"],
+}
+
+// The programs agentd may run as root. On /system_ext, so AgentCore cannot change it.
+prebuilt_etc {
+    name: "agentd.allow",
+    src: "agentd.allow",
+    sub_dir: "genie",
+    system_ext_specific: true,
 }
