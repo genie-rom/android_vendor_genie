@@ -21,17 +21,24 @@ final class StatusOverlay {
 
     StatusOverlay(AccessibilityService svc) { this.svc = svc; }
 
-    void show(String text) {
+    /** Shows text until the next show or hide. */
+    void show(String text) { main.post(() -> put(text)); }
+
+    /**
+     * Shows text for ms. The timer starts on the main thread after the text is
+     * put up, so the put cannot cancel it.
+     */
+    void showThenHide(String text, long ms) {
         main.post(() -> {
-            main.removeCallbacks(hider);
-            if (view == null) add();
-            view.setText(text);
+            put(text);
+            main.postDelayed(hider, ms);
         });
     }
 
-    void showThenHide(String text, long ms) {
-        show(text);
-        main.postDelayed(hider, ms);
+    private void put(String text) {
+        main.removeCallbacks(hider);
+        if (view == null) add();
+        view.setText(text);
     }
 
     void hide() { main.post(this::remove); }

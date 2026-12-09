@@ -18,6 +18,7 @@ final class AgentConfig {
     private static final String KEY_REASONING_EFFORT = "reasoning_effort";
     private static final String KEY_REALTIME_MODEL = "realtime_model";
     private static final String KEY_VOICE = "voice";
+    private static final String KEY_SHOW_TRANSCRIPT = "show_transcript";
 
     private final SharedPreferences prefs;
 
@@ -35,6 +36,14 @@ final class AgentConfig {
     /** Realtime (speech-to-speech) model. Empty means: no live voice, transcribe and show text. */
     String realtimeModel() { return prefs.getString(KEY_REALTIME_MODEL, DEFAULT_REALTIME_MODEL); }
     String voice() { return prefs.getString(KEY_VOICE, DEFAULT_VOICE); }
+
+    /**
+     * Whether the bar at the top of the screen shows the conversation: what the
+     * owner said, Genie's replies and "listening". Errors show either way.
+     */
+    boolean showTranscript() { return prefs.getBoolean(KEY_SHOW_TRANSCRIPT, true); }
+
+    void setShowTranscript(boolean show) { prefs.edit().putBoolean(KEY_SHOW_TRANSCRIPT, show).apply(); }
 
     void saveVoice(String realtimeModel, String voice) {
         prefs.edit()

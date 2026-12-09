@@ -12,6 +12,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -45,6 +46,14 @@ public class SettingsActivity extends Activity {
 
         state = new TextView(this);
         root.addView(state);
+
+        // Applies at once, no Save needed.
+        Switch transcript = new Switch(this);
+        transcript.setText("Show transcript at the top\nWhat you say and Genie's replies. Errors always show.");
+        transcript.setChecked(config.showTranscript());
+        transcript.setPadding(0, pad / 2, 0, pad / 2);
+        transcript.setOnCheckedChangeListener((b, on) -> config.setShowTranscript(on));
+        root.addView(transcript);
 
         // Stopgap setup: scan a QR code that holds the key (or an OPENAI_API_KEY=... line).
         Button scan = new Button(this);

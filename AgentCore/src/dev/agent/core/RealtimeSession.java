@@ -126,7 +126,7 @@ final class RealtimeSession implements WebSocket.Listener {
                 return;
             }
             phase(AgentState.Phase.LISTENING);
-            caption("Genie: listening…");
+            transcript("Genie: listening…");
 
             List<byte[]> held = new ArrayList<>();
             byte[] buf = new byte[VoiceInput.CHUNK_BYTES];
@@ -361,7 +361,7 @@ final class RealtimeSession implements WebSocket.Listener {
             case "conversation.item.input_audio_transcription.completed": {
                 String heard = ev.optString("transcript").trim();
                 Log.i(TAG, "heard: " + heard);
-                if (!heard.isEmpty()) caption("“" + heard + "”");
+                if (!heard.isEmpty()) transcript("“" + heard + "”");
                 break;
             }
             case "response.created":
@@ -376,7 +376,7 @@ final class RealtimeSession implements WebSocket.Listener {
             case "response.audio_transcript.done": {
                 String said = ev.optString("transcript").trim();
                 Log.i(TAG, "said: " + said);
-                if (!said.isEmpty()) caption("Genie: " + said);
+                if (!said.isEmpty()) transcript("Genie: " + said);
                 break;
             }
             case "response.done":
@@ -511,6 +511,12 @@ final class RealtimeSession implements WebSocket.Listener {
         AgentState.set(p);
     }
 
+    /** A line of the conversation, shown only if the owner wants the transcript. */
+    private void transcript(String text) {
+        if (config.showTranscript()) caption(text);
+    }
+
+    /** Shown at the top whatever the transcript setting (errors). */
     private static void caption(String text) {
         GenieAccessibilityService svc = GenieAccessibilityService.get();
         if (svc != null && svc.overlay() != null) svc.overlay().showThenHide(text, 6000);

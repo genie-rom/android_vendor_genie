@@ -160,7 +160,9 @@ final class AgentLoop {
                     String r = reply.toString().trim();
                     Log.i(TAG, "step " + step + " llm " + llmMs + "ms: done: " + r
                             + " (total " + (System.currentTimeMillis() - t0) + "ms)");
-                    overlay.showThenHide("Genie: " + (r.isEmpty() ? "done" : r), 8000);
+                    if (config.showTranscript()) {
+                        overlay.showThenHide("Genie: " + (r.isEmpty() ? "done" : r), 8000);
+                    }
                     AgentState.set(AgentState.Phase.DONE);
                     return r.isEmpty() ? "Done." : r;
                 }
