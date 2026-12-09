@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The Genie Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package dev.agent.core.tools.primitives;
 
 import android.content.ContentResolver;

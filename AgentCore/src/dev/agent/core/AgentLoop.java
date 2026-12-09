@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The Genie Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 package dev.agent.core;
 
 import android.util.Log;

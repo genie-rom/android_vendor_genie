@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The Genie Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // The programs agentd will run as root. Read once at start from a file on
 // /system_ext, which AgentCore cannot change: even if AgentCore were tricked or
 // compromised, agentd still runs only these.

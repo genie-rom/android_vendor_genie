@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The Genie Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // agentd: Genie's root daemon, in its own SELinux domain. It does for AgentCore
 // what an app cannot: today, running allowlisted programs as root; later, raw
 // input, screen capture and call audio (DESIGN.md, "agentd").

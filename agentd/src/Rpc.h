@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The Genie Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // agentd's methods, as JSON-RPC 2.0 (one request per line, one response per line).
 //
 //   ping                          -> {"version": 1}

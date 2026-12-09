@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The Genie Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Gradle build of AgentCore, for building and installing it from a Mac without
 // the Android source tree. The ROM builds AgentCore with Soong (Android.bp); both
 // use the same src/, res/ and AndroidManifest.xml. See build.gradle.kts.

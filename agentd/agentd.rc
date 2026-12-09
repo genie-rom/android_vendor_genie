@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The Genie Project
+# SPDX-License-Identifier: Apache-2.0
+
 service agentd /system/bin/agentd
     class main
     user root

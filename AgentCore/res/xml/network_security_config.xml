@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Genie Project
+     SPDX-License-Identifier: Apache-2.0
+-->
 <!-- HTTPS everywhere, except the emulator's alias for the host Mac: the DUMP-guarded
      DebugAsk "wav" extra fetches test speech from a local web server there. -->
 <network-security-config>

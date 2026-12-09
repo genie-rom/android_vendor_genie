@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The Genie Project
+# SPDX-License-Identifier: Apache-2.0
+
 # agentd: the agent's native daemon, started by init as root.
 type agentd, domain, coredomain;
 type agentd_exec, system_file_type, exec_type, file_type;

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The Genie Project
+# SPDX-License-Identifier: Apache-2.0
+
 # Programs agentd runs as root for AgentCore's "shell" tools with "as": "root"
 # (assets/tools.json). One absolute path per line. agentd reads this once at
 # start, and it lives on /system_ext, so only a ROM build changes it.

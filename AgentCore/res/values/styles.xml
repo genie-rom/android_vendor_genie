@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Genie Project
+     SPDX-License-Identifier: Apache-2.0
+-->
 <resources>
     <!-- Home screen: dark, edge to edge, no wallpaper. GenieOrbView draws everything. -->
     <style name="GenieHome" parent="@android:style/Theme.DeviceDefault.NoActionBar">

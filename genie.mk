@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: The Genie Project
+# SPDX-License-Identifier: Apache-2.0
+
 # Genie product config. Lineage's common.mk inherits vendor/extra/product.mk,
 # which the manifest copies from vendor/genie/extra/product.mk, and that file
 # inherits this one.

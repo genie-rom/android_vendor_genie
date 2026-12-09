@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-FileCopyrightText: The Genie Project
+# SPDX-License-Identifier: Apache-2.0
 # Generates bootanimation.zip from logo.png (the Genie lamp and sparkle).
 # Needs ImageMagick 6 (convert) and zip. Run from anywhere:
 #   vendor/genie/bootanimation/generate.sh

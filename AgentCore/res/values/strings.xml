@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Genie Project
+     SPDX-License-Identifier: Apache-2.0
+-->
 <resources>
     <string name="a11y_description">Lets Genie read the screen and operate apps for you.</string>
 

@@ -1,3 +1,8 @@
+/*
+ * SPDX-FileCopyrightText: The Genie Project
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
 // Runs one program as root, with no shell: argv goes straight to execv, so
 // arguments are never parsed and cannot inject commands.
 
