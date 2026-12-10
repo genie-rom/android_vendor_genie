@@ -24,4 +24,7 @@
     <string name="setup_key_missing">Enter or scan a key, or tap Skip</string>
     <string name="setup_key_invalid">That doesn\'t look like an OpenAI API key</string>
     <string name="setup_key_qr_invalid">That QR code doesn\'t hold an OpenAI API key</string>
+    <!-- Agent mode tile and app icon (dev.agent.core.mode). -->
+    <string name="agent_mode">Agent mode</string>
+    <string name="agent_mode_subtitle">Back to the orb</string>
 </resources>

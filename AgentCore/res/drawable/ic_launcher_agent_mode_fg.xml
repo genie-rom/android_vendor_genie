@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Genie Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- 108dp canvas; the visible area is the middle 72dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The orb: indigo to violet, as GenieOrbView idles. -->
+    <path android:pathData="M54,54m-26,0a26,26 0,1 1,52 0a26,26 0,1 1,-52 0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="48" android:centerY="46"
+                android:gradientRadius="34">
+                <item android:offset="0" android:color="#FFA5F3FC" />
+                <item android:offset="0.45" android:color="#FF5B6CFF" />
+                <item android:offset="1" android:color="#FFA855F7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- The sparkle. -->
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M54,38C54.9,46.4 59.6,51.1 68,52C59.6,52.9 54.9,57.6 54,66C53.1,57.6 48.4,52.9 40,52C48.4,51.1 53.1,46.4 54,38Z" />
+</vector>

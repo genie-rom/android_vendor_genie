@@ -106,6 +106,15 @@ public final class Mode {
         notifyListeners(false);
     }
 
+    /**
+     * The owner asked for agent mode (the tile or the app icon): switch to it,
+     * or if already there, just show the orb.
+     */
+    public static void showAgent(Context context) {
+        if (isHand(context)) setAgent(context);
+        else showOrb(context);
+    }
+
     /** The screen went off: back to agent mode for the next unlock. */
     public static void onScreenOff(Context context) { setAgent(context); }
 

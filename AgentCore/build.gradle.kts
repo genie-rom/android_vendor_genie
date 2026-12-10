@@ -111,6 +111,44 @@ val stubFiles =
         "android/app/NotificationManager.java",
     )
 
+// Hidden classes that are not in the SDK at all, as whole stub sources.
+val extraStubClasses =
+    mapOf(
+        "android/os/ServiceManager.java" to
+            """
+            package android.os;
+            public final class ServiceManager {
+                public static IBinder getService(String name) $stub
+            }
+            """,
+        "com/android/internal/statusbar/IStatusBarService.java" to
+            """
+            package com.android.internal.statusbar;
+            public interface IStatusBarService extends android.os.IInterface {
+                void addTile(android.content.ComponentName component) throws android.os.RemoteException;
+                abstract class Stub extends android.os.Binder implements IStatusBarService {
+                    public static IStatusBarService asInterface(android.os.IBinder obj) $stub
+                }
+            }
+            """,
+    )
+
+val extraStubSources by
+    tasks.registering {
+        val classes = extraStubClasses
+        val out = layout.buildDirectory.dir("generated/system-stubs/extra")
+        inputs.property("classes", classes)
+        outputs.dir(out)
+        doLast {
+            classes.forEach { (path, src) ->
+                out.get().file(path).asFile.apply {
+                    parentFile.mkdirs()
+                    writeText(src.trimIndent())
+                }
+            }
+        }
+    }
+
 val stubSources by
     tasks.registering(Sync::class) {
         from(zipTree(platformDir.resolve("android-stubs-src.jar"))) { include(stubFiles) }
@@ -128,7 +166,7 @@ val stubSources by
 
 val systemStubs by
     tasks.registering(JavaCompile::class) {
-        source(stubSources)
+        source(stubSources, extraStubSources)
         classpath = files(platformDir.resolve("android.jar"))
         destinationDirectory = layout.buildDirectory.dir("generated/system-stubs/classes")
         sourceCompatibility = "17"

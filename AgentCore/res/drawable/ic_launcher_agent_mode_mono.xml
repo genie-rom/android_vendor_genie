@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The Genie Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Themed-icon layer: the sparkle alone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M54,34C55.2,45.2 60.8,50.8 72,52C60.8,53.2 55.2,58.8 54,70C52.8,58.8 47.2,53.2 36,52C47.2,50.8 52.8,45.2 54,34Z" />
+</vector>

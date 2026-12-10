@@ -14,6 +14,7 @@ import android.os.Process;
 import android.provider.Settings;
 import android.util.Log;
 
+import dev.agent.core.mode.AgentModeTile;
 import dev.agent.core.mode.Mode;
 import dev.agent.core.notifications.NotificationListener;
 
@@ -95,5 +96,7 @@ final class AgentSetup {
         }
         // Home is Genie's orb in agent mode and the launcher in hand mode.
         Mode.syncHome(context);
+        // The way back from hand mode, in the shade.
+        AgentModeTile.addToShadeOnce(context);
     }
 }

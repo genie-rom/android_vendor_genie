@@ -82,6 +82,33 @@
             </intent-filter>
         </activity>
 
+        <!-- Back to agent mode from hand mode: an app icon in the launcher and a
+             Quick Settings tile (added to the shade once by AgentSetup). -->
+        <activity
+            android:name=".mode.AgentModeActivity"
+            android:label="@string/agent_mode"
+            android:icon="@drawable/ic_launcher_agent_mode"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".mode.AgentModeTile"
+            android:label="@string/agent_mode"
+            android:icon="@drawable/ic_agent_mode"
+            android:exported="true"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <!-- Setup wizard: Genie's welcome page. The wizard script's oem_pre_setup
              hook starts it by this action (named with our package), before Google's
              welcome. Google's wizard reaches that hook before the user's storage is
