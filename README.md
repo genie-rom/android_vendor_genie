@@ -47,8 +47,9 @@ without patching LineageOS.
 - `SettingsActivity`, `QrScanActivity`: API key and model settings; the key can
   be scanned from a QR code.
 - `HomeActivity`, `GenieOrbView`: Genie's home screen.
-- `mode/`: agent mode and hand mode (`Mode`) and the slider that switches to
-  hand mode (`ModeSlider`). Agent mode hides the shade and navigation and covers
+- `mode/`: agent mode and hand mode (`Mode`), the slider that switches to
+  hand mode (`ModeSlider`), and the ways back by hand: a Quick Settings tile
+  (`AgentModeTile`) and an app icon (`AgentModeActivity`). Agent mode hides the shade and navigation and covers
   apps with the orb (`OrbCover`); hand mode is an ordinary phone with the
   launcher as home. The screen going off returns to agent mode.
 
