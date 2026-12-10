@@ -35,17 +35,20 @@ TARGET_BOOTANIMATION := vendor/genie/bootanimation/bootanimation.zip
 
 # Google apps (Play Store, Play services, Google's setup wizard) from
 # vendor/gapps, MindTheGapps synced by manifest/snippets/genie.xml. On by
-# default. To leave them out, set WITH_GMS := false in local.mk or pass
-# WITH_GMS=false on the build command line. This block comes after local.mk so
-# that setting counts. If vendor/gapps was not synced (repo group "gapps"
-# skipped), the build carries on without them.
+# default for arm64. To leave them out, set WITH_GMS := false in local.mk or
+# pass WITH_GMS=false on the build command line. This block comes after
+# local.mk so that setting counts. If vendor/gapps was not synced (repo group
+# "gapps" skipped), the build carries on without them.
 # Board variables such as TARGET_ARCH are not set yet while product makefiles
 # run, so the arch comes from the product name: the emulator products end in
 # _x86_64, every phone we build is arm64. Everything lands in /product and
 # /system_ext, so generic_system.mk's /system allowlist is not involved.
-WITH_GMS ?= true
+# Off by default on x86_64: MindTheGapps' x86_64 set is stale (Play services
+# from 2022, no Google Services Framework), so Play services and Google's setup
+# wizard crash. x86_64 builds get Lineage's (Genie's) setup wizard instead.
+GENIE_GAPPS_ARCH := $(if $(filter %_x86_64,$(TARGET_PRODUCT)),x86_64,arm64)
+WITH_GMS ?= $(if $(filter x86_64,$(GENIE_GAPPS_ARCH)),false,true)
 ifneq ($(WITH_GMS),false)
-  GENIE_GAPPS_ARCH := $(if $(filter %_x86_64,$(TARGET_PRODUCT)),x86_64,arm64)
   GENIE_GAPPS_MK := vendor/gapps/$(GENIE_GAPPS_ARCH)/$(GENIE_GAPPS_ARCH)-vendor.mk
   ifneq ($(wildcard $(GENIE_GAPPS_MK)),)
     $(call inherit-product, $(GENIE_GAPPS_MK))
