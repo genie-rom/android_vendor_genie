@@ -100,6 +100,21 @@
       "run": { "use": "shell", "argv": ["date", "+%A %d %B %Y, %I:%M %p %Z (UTC%z)"] }
     },
     {
+      "name": "resource_usage",
+      "description": "How the phone is doing: CPU and memory use (total, and the busiest processes), GPU load, battery (level, charging, temperature, health) and free storage. Use it for questions like \"why is my phone slow?\", \"what is using my battery?\" or \"how much space is left?\". Sections a phone does not support show as unavailable.",
+      "for": ["task", "voice", "trigger"],
+      "risk": "read",
+      "run": {
+        "use": "shell",
+        "steps": [
+          { "label": "CPU and memory (busiest processes first)", "as": "root", "argv": ["/system/bin/top", "-b", "-n", "1", "-d", "1", "-m", "10"] },
+          { "label": "GPU (busy percentage, then clock in Hz)", "argv": ["cat", "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage", "/sys/class/kgsl/kgsl-3d0/gpuclk"] },
+          { "label": "Battery (temperature in tenths of a degree C, voltage in mV)", "argv": ["dumpsys", "battery"] },
+          { "label": "Storage", "argv": ["df", "-h", "/data"] }
+        ]
+      }
+    },
+    {
       "name": "get_notifications",
       "description": "What came in on the phone: notifications from the last N minutes (messages, calls, deliveries, alerts), including ones already dismissed. Use it for questions like \"what did I miss?\", and check it before saying you don't know about the owner's messages, flights, deliveries, bills or plans.",
       "params": {

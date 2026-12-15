@@ -9,3 +9,7 @@
 
 # Reading the clock; used to test the socket end to end.
 /system/bin/date
+
+# Resource usage (AgentCore's resource_usage tool): as root, top sees the CPU and
+# memory of every process. toybox top only reads /proc; it cannot signal processes.
+/system/bin/top
