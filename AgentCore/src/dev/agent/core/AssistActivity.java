@@ -18,6 +18,8 @@ import android.view.Window;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import dev.agent.core.triggers.Triggers;
+
 /**
  * Summons Genie. Opened by long-press power (assistant role), or by adb through
  * the DUMP-guarded DebugAsk alias.
@@ -28,7 +30,9 @@ import android.widget.TextView;
  *
  * DebugAsk extras: "text" runs the agent loop on typed words; "wav" (URL of a
  * 16-bit WAV) runs a voice conversation with that file as the mic; "tool" and
- * "args" run one tool directly; "agentd" (any value) checks the link to agentd.
+ * "args" run one tool directly; "agentd" (any value) checks the link to agentd;
+ * "call" ("missed" or "incoming", with "number" and/or "name") fakes a call for
+ * call triggers.
  */
 public class AssistActivity extends Activity {
     private static final String TAG = "AgentCore";
@@ -68,6 +72,17 @@ public class AssistActivity extends Activity {
             if (intent.hasExtra("agentd")) {
                 // Debug: check the connection to agentd (ping, then a root exec).
                 AgentLoop.debugAgentd();
+                finish();
+                return;
+            }
+            if (intent.hasExtra("call")) {
+                // Debug: a pretend call for call triggers, as CallWatcher would report it.
+                String event = intent.getStringExtra("call");
+                String number = String.valueOf(intent.getStringExtra("number"));
+                String name = String.valueOf(intent.getStringExtra("name"));
+                new Thread(() -> Triggers.get(this).onCall(
+                        "null".equals(number) ? "" : number, "null".equals(name) ? "" : name, event),
+                        "debug-call").start();
                 finish();
                 return;
             }

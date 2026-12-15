@@ -9,6 +9,7 @@ import android.content.Context;
 import android.service.notification.NotificationListenerService;
 
 import dev.agent.core.notifications.NotificationLog;
+import dev.agent.core.notifications.Redact;
 import dev.agent.core.tools.Primitive;
 
 import org.json.JSONObject;
@@ -20,7 +21,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * Reads the notification log (NotificationLog). Ops:
@@ -32,10 +32,6 @@ import java.util.regex.Pattern;
 public final class NotificationsPrimitive implements Primitive {
     private static final int MAX_ITEMS = 60;
     private static final int MAX_TEXT = 300;
-    private static final Pattern CODE_CONTEXT = Pattern.compile(
-            "\\b(otp|one[- ]time|verification|verify|passcode|security code|login code|code)\\b",
-            Pattern.CASE_INSENSITIVE);
-    private static final Pattern CODE = Pattern.compile("\\b\\d{4,8}\\b");
 
     private final Context context;
 
@@ -71,18 +67,13 @@ public final class NotificationsPrimitive implements Primitive {
             for (NotificationLog.Entry e : g.getValue()) {
                 b.append("- ").append(time.format(new Date(e.updatedAt))).append(' ');
                 if (!e.title.isEmpty()) b.append(e.title).append(": ");
-                b.append(clip(hideCodes(e.text).replace('\n', ' ')));
+                b.append(clip(Redact.codes(e.text).replace('\n', ' ')));
                 String state = state(e.removedReason);
                 if (!state.isEmpty()) b.append(" (").append(state).append(')');
                 b.append('\n');
             }
         }
         return b.append("</notifications>").toString();
-    }
-
-    /** Hides digits that look like one-time codes: 4-8 digit runs in text that talks about codes. */
-    private static String hideCodes(String s) {
-        return CODE_CONTEXT.matcher(s).find() ? CODE.matcher(s).replaceAll("[code hidden]") : s;
     }
 
     private static String clip(String s) {

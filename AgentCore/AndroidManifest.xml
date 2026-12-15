@@ -20,6 +20,16 @@
     <uses-permission android:name="android.permission.STATUS_BAR" />
     <!-- AgentSetup grants Genie's notification listener its access, no user toggle. -->
     <uses-permission android:name="android.permission.MANAGE_NOTIFICATION_LISTENERS" />
+    <!-- Alarm tools (Clock's SET_ALARM and DISMISS_ALARM intents). -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Triggers: exact times, call state with the caller's number and contact
+         name, and the notification that tells the owner what a trigger did.
+         The system uid holds these anyway; they are listed to say what Genie uses. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:label="Agent"
@@ -182,6 +192,19 @@
             android:name=".VoiceService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- Time triggers' alarms, and re-arming them after boot, an update or a
+             clock change (dev.agent.core.triggers). -->
+        <receiver
+            android:name=".triggers.TriggerReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <receiver
             android:name=".BootReceiver"

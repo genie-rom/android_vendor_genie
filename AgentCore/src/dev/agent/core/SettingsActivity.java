@@ -21,6 +21,11 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import dev.agent.core.triggers.Trigger;
+import dev.agent.core.triggers.Triggers;
+
+import java.util.List;
+
 /** Where the user enters the OpenAI API key and picks models. */
 public class SettingsActivity extends Activity {
     private static final int REQ_SCAN = 1;
@@ -28,6 +33,7 @@ public class SettingsActivity extends Activity {
     private AgentConfig config;
     private Button test;
     private TextView testResult;
+    private LinearLayout triggers;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -59,6 +65,16 @@ public class SettingsActivity extends Activity {
         transcript.setPadding(0, pad / 2, 0, pad / 2);
         transcript.setOnCheckedChangeListener((b, on) -> config.setShowTranscript(on));
         root.addView(transcript);
+
+        // What Genie is waiting on (dev.agent.core.triggers); filled in onResume.
+        TextView triggersTitle = new TextView(this);
+        triggersTitle.setText("Triggers");
+        triggersTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        triggersTitle.setPadding(0, pad, 0, pad / 4);
+        root.addView(triggersTitle);
+        triggers = new LinearLayout(this);
+        triggers.setOrientation(LinearLayout.VERTICAL);
+        root.addView(triggers);
 
         // Stopgap setup: scan a QR code that holds the key (or an OPENAI_API_KEY=... line).
         Button scan = new Button(this);
@@ -110,6 +126,36 @@ public class SettingsActivity extends Activity {
         });
         setContentView(scroll);
         refresh(config);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        showTriggers();
+    }
+
+    /** One row per trigger, each with a Remove button. */
+    private void showTriggers() {
+        triggers.removeAllViews();
+        List<Trigger> all = Triggers.get(this).list();
+        if (all.isEmpty()) {
+            TextView none = new TextView(this);
+            none.setText("None. Ask Genie to do something later, or when a notification or call comes in.");
+            triggers.addView(none);
+            return;
+        }
+        for (Trigger t : all) {
+            TextView line = new TextView(this);
+            line.setText(t.describe());
+            triggers.addView(line);
+            Button remove = new Button(this);
+            remove.setText("Remove #" + t.id());
+            remove.setOnClickListener(v -> {
+                Triggers.get(this).remove(t.id());
+                showTriggers();
+            });
+            triggers.addView(remove);
+        }
     }
 
     @Override

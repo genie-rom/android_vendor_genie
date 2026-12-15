@@ -87,28 +87,141 @@
       "params": {
         "on": { "type": "boolean", "description": "true turns it on, false turns it off" }
       },
-      "for": ["task", "voice"],
+      "for": ["task", "voice", "trigger"],
       "risk": "act",
       "run": { "use": "camera", "op": "torch", "on": "{on}" }
     },
     {
       "name": "time",
       "description": "The phone's current date, time and time zone.",
-      "for": ["task", "voice"],
+      "for": ["task", "voice", "trigger"],
       "risk": "read",
       "context": "Now",
       "run": { "use": "shell", "argv": ["date", "+%A %d %B %Y, %I:%M %p %Z (UTC%z)"] }
     },
     {
       "name": "get_notifications",
-      "description": "What came in on the phone: notifications from the last N minutes (messages, calls, deliveries, alerts), including ones already dismissed. Use it for questions like \"what did I miss?\".",
+      "description": "What came in on the phone: notifications from the last N minutes (messages, calls, deliveries, alerts), including ones already dismissed. Use it for questions like \"what did I miss?\", and check it before saying you don't know about the owner's messages, flights, deliveries, bills or plans.",
       "params": {
         "since_minutes": { "type": "integer", "description": "How far back to look, in minutes (60 for the past hour)" },
-        "app": { "type": "string", "description": "Only this app (name or package), or empty for all apps" }
+        "app": { "type": "string", "description": "Only this app (its name or package, as the owner said it), or empty for all apps. Leave it empty for a kind of sender such as \"the airline\" or \"my bank\"." }
       },
-      "for": ["task", "voice"],
+      "for": ["task", "voice", "trigger"],
       "risk": "read",
       "run": { "use": "notifications", "op": "recent", "since_minutes": "{since_minutes}", "app": "{app}" }
+    },
+    {
+      "name": "set_alarm",
+      "description": "Set an alarm in the Clock app without opening it; use this, never the Clock screens. It rings at the next time this hour and minute come (within 24 hours). Give it a short label, so it can be found again to move or cancel it.",
+      "params": {
+        "hour": { "type": "integer", "description": "Hour, 0-23 (24-hour clock)" },
+        "minute": { "type": "integer", "description": "Minute, 0-59" },
+        "label": { "type": "string", "description": "Short label shown when it rings, such as \"Flight\"" }
+      },
+      "for": ["task", "trigger"],
+      "risk": "act",
+      "run": {
+        "use": "intent",
+        "action": "android.intent.action.SET_ALARM",
+        "extras": {
+          "android.intent.extra.alarm.HOUR": "{hour}",
+          "android.intent.extra.alarm.MINUTES": "{minute}",
+          "android.intent.extra.alarm.MESSAGE": "{label}",
+          "android.intent.extra.alarm.SKIP_UI": true
+        }
+      },
+      "says": "Alarm set in Clock: hour {hour}, minute {minute}, label \"{label}\"."
+    },
+    {
+      "name": "cancel_alarm",
+      "description": "Turn off the Clock alarm with this label, without opening Clock. To move an alarm, cancel it, then set_alarm the new time with the same label.",
+      "params": {
+        "label": { "type": "string", "description": "The label the alarm was set with" }
+      },
+      "for": ["task", "trigger"],
+      "risk": "act",
+      "run": {
+        "use": "intent",
+        "action": "android.intent.action.DISMISS_ALARM",
+        "extras": {
+          "android.intent.extra.alarm.SEARCH_MODE": "android.label",
+          "android.intent.extra.alarm.MESSAGE": "{label}",
+          "android.intent.extra.alarm.SKIP_UI": true
+        }
+      },
+      "says": "Asked Clock to turn off the alarm labelled \"{label}\"."
+    },
+    {
+      "name": "add_time_trigger",
+      "description": "Make Genie do something by itself at a time, once or on a repeating schedule. When it fires, a separate agent runs the task by itself with only the given tools, and tells the owner the outcome as a notification. To wake the owner, use set_alarm instead.",
+      "params": {
+        "at": { "type": "string", "description": "Local time YYYY-MM-DD HH:MM for a one-time trigger, or empty" },
+        "cron": { "type": "string", "description": "Five-field cron (minute hour day-of-month month day-of-week, local time) for a repeating trigger, such as \"0 8 * * 1-5\" for weekdays at 8:00, or empty" },
+        "task": { "type": "string", "description": "What to do when it fires, self-contained: the condition to check, what to do, and any limits the owner gave. For example: \"If the flight is delayed, cancel_alarm Flight and set_alarm Flight later by the same delay, but no later than 2 hours before the new departure.\"" },
+        "tools": { "type": "array", "items": { "type": "string" }, "description": "Tools the task may use when it fires, only what it needs (for example set_alarm, cancel_alarm, get_notifications, flashlight). Empty: it can only tell the owner, which makes a reminder." },
+        "until": { "type": "string", "description": "Local time YYYY-MM-DD HH:MM after which it stops, or empty for no end" }
+      },
+      "for": ["task"],
+      "risk": "act",
+      "run": {
+        "use": "triggers", "op": "add", "kind": "time",
+        "at": "{at}", "cron": "{cron}", "task": "{task}", "tools": "{tools}", "until": "{until}"
+      }
+    },
+    {
+      "name": "add_notification_trigger",
+      "description": "Make Genie act by itself when a notification comes in from one app, such as an airline's delay notice. When it fires, a separate agent runs the task by itself with only the given tools, and tells the owner the outcome as a notification. The agent sees the notification only as data and first checks the task's condition.",
+      "params": {
+        "app": { "type": "string", "description": "The one app to watch, by name or package (for example IndiGo). Never empty: triggers do not watch every app." },
+        "contains": { "type": "string", "description": "Comma-separated words; only notifications mentioning one of them fire it (for example \"delay, delayed, rescheduled\"). Empty: every notification from the app." },
+        "task": { "type": "string", "description": "What to do when it fires, self-contained: the condition to check, what to do, and any limits the owner gave. For example: \"If the flight is delayed, cancel_alarm Flight and set_alarm Flight later by the same delay, but no later than 2 hours before the new departure.\"" },
+        "tools": { "type": "array", "items": { "type": "string" }, "description": "Tools the task may use when it fires, only what it needs (for example set_alarm, cancel_alarm, get_notifications, flashlight). Empty: it can only tell the owner, which makes a reminder." },
+        "until": { "type": "string", "description": "Local time YYYY-MM-DD HH:MM after which it stops, or empty for no end" },
+        "once": { "type": "boolean", "description": "true to remove it after it acts once" }
+      },
+      "for": ["task"],
+      "risk": "act",
+      "run": {
+        "use": "triggers", "op": "add", "kind": "notification",
+        "app": "{app}", "contains": "{contains}", "task": "{task}", "tools": "{tools}",
+        "until": "{until}", "once": "{once}"
+      }
+    },
+    {
+      "name": "add_call_trigger",
+      "description": "Make Genie act by itself on a phone call: when one is missed, or starts ringing. When it fires, a separate agent runs the task by itself with only the given tools, and tells the owner the outcome as a notification.",
+      "params": {
+        "from": { "type": "string", "description": "A contact's name or a phone number, or empty for any caller" },
+        "call": { "type": "string", "enum": ["missed", "incoming"], "description": "missed: rang and was not answered; incoming: starts ringing" },
+        "task": { "type": "string", "description": "What to do when it fires, self-contained: the condition to check, what to do, and any limits the owner gave. For example: \"If the flight is delayed, cancel_alarm Flight and set_alarm Flight later by the same delay, but no later than 2 hours before the new departure.\"" },
+        "tools": { "type": "array", "items": { "type": "string" }, "description": "Tools the task may use when it fires, only what it needs (for example set_alarm, cancel_alarm, get_notifications, flashlight). Empty: it can only tell the owner, which makes a reminder." },
+        "until": { "type": "string", "description": "Local time YYYY-MM-DD HH:MM after which it stops, or empty for no end" },
+        "once": { "type": "boolean", "description": "true to remove it after it acts once" }
+      },
+      "for": ["task"],
+      "risk": "act",
+      "run": {
+        "use": "triggers", "op": "add", "kind": "call",
+        "from": "{from}", "call": "{call}", "task": "{task}", "tools": "{tools}",
+        "until": "{until}", "once": "{once}"
+      }
+    },
+    {
+      "name": "list_triggers",
+      "description": "The triggers Genie is waiting on: what each one waits for, its task and its tools. Use it for questions like \"what are you watching for?\".",
+      "for": ["task", "voice"],
+      "risk": "read",
+      "run": { "use": "triggers", "op": "list" }
+    },
+    {
+      "name": "remove_trigger",
+      "description": "Remove a trigger by its number from list_triggers, so Genie stops waiting on it.",
+      "params": {
+        "id": { "type": "integer", "description": "The trigger's number" }
+      },
+      "for": ["task", "voice"],
+      "risk": "act",
+      "run": { "use": "triggers", "op": "remove", "id": "{id}" }
     }
   ]
 }

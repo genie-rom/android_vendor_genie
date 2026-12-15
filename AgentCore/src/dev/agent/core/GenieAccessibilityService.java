@@ -15,6 +15,7 @@ import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 
 import dev.agent.core.mode.Mode;
+import dev.agent.core.triggers.CallWatcher;
 
 /**
  * Genie's eyes and hands: reads every app's UI tree and performs actions on it.
@@ -27,6 +28,7 @@ public class GenieAccessibilityService extends AccessibilityService {
     private volatile long lastEventMs;
     private StatusOverlay overlay;
     private OrbCover cover;
+    private CallWatcher calls;
 
     // Screen off returns to agent mode; the lock screen coming and going changes
     // whether the orb cover may show.
@@ -53,6 +55,8 @@ public class GenieAccessibilityService extends AccessibilityService {
         f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(screen, f);
         cover.refresh();
+        // Call triggers need the call state as long as Genie runs, as this service does.
+        calls = CallWatcher.start(this);
         Log.i(TAG, "accessibility service connected");
     }
 
@@ -78,6 +82,7 @@ public class GenieAccessibilityService extends AccessibilityService {
             cover.release();
             unregisterReceiver(screen);
         }
+        if (calls != null) calls.stop(this);
         instance = null;
         super.onDestroy();
     }

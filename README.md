@@ -37,9 +37,13 @@ without patching LineageOS.
 - `tools/primitives/`: the mechanisms tools are built from: `screen`
   (accessibility: read, tap, type, scroll, back, home, open apps), `intent`,
   `settings`, `shell` (as the system uid, or as root through agentd),
-  `camera`, `notifications`.
+  `camera`, `notifications`, `triggers`.
 - `notifications/`: `NotificationListener` records every notification in
   `NotificationLog` (SQLite, one week), so the agent can say what came in.
+- `triggers/`: things Genie does later, or when a notification or call comes
+  in. `Triggers` matches events on the phone (notifications, `CallWatcher`,
+  exact alarms through `TriggerReceiver`) and `TriggerRunner` runs a match's
+  task unattended, with only the tools the trigger was given.
 - `agentd/AgentdClient`: talks to agentd.
 - `Screen`, `GenieAccessibilityService`: read the screen and act on it.
 - `Gate`: the confirmation gate. Risky actions (send, pay, book, confirm,

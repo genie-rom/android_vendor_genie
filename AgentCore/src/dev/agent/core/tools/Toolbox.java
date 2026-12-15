@@ -15,13 +15,17 @@ import dev.agent.core.tools.primitives.NotificationsPrimitive;
 import dev.agent.core.tools.primitives.ScreenPrimitive;
 import dev.agent.core.tools.primitives.SettingsPrimitive;
 import dev.agent.core.tools.primitives.ShellPrimitive;
+import dev.agent.core.tools.primitives.TriggersPrimitive;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -33,7 +37,11 @@ import java.util.Map;
  * an untrusted tag by the primitive that read it.
  */
 public final class Toolbox {
-    public enum Audience { TASK, VOICE }
+    /**
+     * Who uses a tool set: the agent loop (TASK), the voice model (VOICE), or a
+     * trigger acting with nobody at the phone (TRIGGER: only tools safe unattended).
+     */
+    public enum Audience { TASK, VOICE, TRIGGER }
 
     private static final String TAG = "AgentCore";
 
@@ -41,28 +49,52 @@ public final class Toolbox {
     private final Map<String, ToolSpec> tools = new LinkedHashMap<>();
     private final ScreenPrimitive screen;  // null when no accessibility service is given
 
-    private Toolbox(Context context, Audience audience, GenieAccessibilityService svc) {
+    /**
+     * only: tool names to keep, or null for every tool meant for the audience.
+     * Context tools (read-only, such as the time) are always kept.
+     */
+    private Toolbox(Context context, Audience audience, GenieAccessibilityService svc,
+            Collection<String> only) {
         primitives.put("shell", new ShellPrimitive());
         primitives.put("intent", new IntentPrimitive(context));
         primitives.put("settings", new SettingsPrimitive(context));
         primitives.put("camera", new CameraPrimitive(context));
         primitives.put("notifications", new NotificationsPrimitive(context));
+        primitives.put("triggers", new TriggersPrimitive(context));
         screen = svc == null ? null : new ScreenPrimitive(svc);
         if (screen != null) primitives.put("screen", screen);
 
         for (ToolSpec t : ToolCatalog.get(context)) {
-            if (t.audiences.contains(audience) && primitives.containsKey(t.use())) tools.put(t.name, t);
+            if (!t.audiences.contains(audience) || !primitives.containsKey(t.use())) continue;
+            if (only == null || only.contains(t.name) || t.context != null) tools.put(t.name, t);
         }
     }
 
     /** The task agent's tools: everything for "task", screen tools included. */
     public static Toolbox forTask(GenieAccessibilityService svc) {
-        return new Toolbox(svc, Audience.TASK, svc);
+        return new Toolbox(svc, Audience.TASK, svc, null);
     }
 
     /** The voice model's quick tools: no screen, nothing that needs the agent loop. */
     public static Toolbox forVoice(Context context) {
-        return new Toolbox(context, Audience.VOICE, null);
+        return new Toolbox(context, Audience.VOICE, null, null);
+    }
+
+    /**
+     * A trigger's tools when it fires: the ones it was given when it was set up,
+     * among those marked for triggers. Never the screen: nobody is watching.
+     */
+    public static Toolbox forTrigger(Context context, Collection<String> allowed) {
+        return new Toolbox(context, Audience.TRIGGER, null, allowed);
+    }
+
+    /** Names of the tools a trigger may be given, in catalog order. */
+    public static List<String> triggerToolNames(Context context) {
+        List<String> names = new ArrayList<>();
+        for (ToolSpec t : ToolCatalog.get(context)) {
+            if (t.audiences.contains(Audience.TRIGGER) && !"screen".equals(t.use())) names.add(t.name);
+        }
+        return names;
     }
 
     /** Definitions for the model; strict for the Responses API, plain for Realtime. */

@@ -21,7 +21,9 @@ import java.util.Set;
  *   name         what the model calls
  *   description  what the model reads to pick it
  *   params       name -> {type, description, enum?}; all required (strict schemas)
- *   for          who sees it: "task" (the agent loop), "voice" (the Realtime model)
+ *   for          who sees it: "task" (the agent loop), "voice" (the Realtime model),
+ *                "trigger" (a trigger acting unattended; only tools safe with nobody
+ *                at the phone, never screen tools)
  *   risk         "read", "act" or "confirm"; anything else counts as "confirm"
  *   run          the primitive call: "use" names the primitive, other fields are
  *                its inputs, with {placeholders} for arguments (see Template)

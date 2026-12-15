@@ -15,14 +15,19 @@ import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
+import dev.agent.core.triggers.Triggers;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Sees every notification as it is posted, updated and removed (after
  * NotificationManagerService ranks it, alongside SystemUI) and records it in
- * NotificationLog. AgentSetup grants this listener its access at boot, no user
- * toggle, as with the accessibility service.
+ * NotificationLog, then lets Triggers match it against notification triggers.
+ * AgentSetup grants this listener its access at boot, no user toggle, as with
+ * the accessibility service.
  *
  * Left out: Genie's own notifications, ongoing ones (music, downloads, foreground
  * services) and group summaries, whose children are logged one by one.
@@ -30,6 +35,13 @@ import java.util.concurrent.Executors;
 public final class NotificationListener extends NotificationListenerService {
     private static final String TAG = "AgentCore";
     private static final int MAX_MESSAGES = 5;  // of a chat notification's message history
+    /**
+     * Test hook: notifications posted with adb (`cmd notification post`) all come
+     * from Shell, so a title "App: rest" from Shell is logged as from App, which
+     * lets demos and tests stand in for other apps. Only adb can post as Shell.
+     */
+    private static final String SHELL = "com.android.shell";
+    private static final Pattern ADB_APP = Pattern.compile("([^:]{1,40}): (.+)");
 
     // Disk writes off the main thread, in order.
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
@@ -51,7 +63,10 @@ public final class NotificationListener extends NotificationListenerService {
     public void onNotificationPosted(StatusBarNotification sbn) {
         NotificationLog.Entry e = entry(this, sbn);
         if (e == null) return;
-        writer.execute(() -> NotificationLog.get(this).posted(e));
+        writer.execute(() -> {
+            NotificationLog.get(this).posted(e);
+            Triggers.get(this).onNotification(e);
+        });
     }
 
     @Override
@@ -85,6 +100,11 @@ public final class NotificationListener extends NotificationListenerService {
         e.pkg = sbn.getPackageName();
         e.app = appLabel(context, e.pkg);
         e.title = title;
+        Matcher m = ADB_APP.matcher(title);
+        if (SHELL.equals(e.pkg) && m.matches()) {
+            e.app = m.group(1);
+            e.title = m.group(2);
+        }
         e.text = text;
         // Android's post time, renewed on every update. Not "now": re-reading the
         // shade when the listener reconnects must not make old notifications new.
