@@ -1,0 +1,4 @@
+# SPDX-FileCopyrightText: The Genie Project
+# SPDX-License-Identifier: Apache-2.0
+
+genie_agent    u:object_r:genie_agent_service:s0

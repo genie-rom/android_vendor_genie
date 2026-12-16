@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: The Genie Project
+# SPDX-License-Identifier: Apache-2.0
+
+# genie_agent: AgentManagerService in system_server (Genie's frameworks/base),
+# the rules and records behind AgentHooks. AgentCore (system_app) reaches it
+# with `cmd genie_agent`, adb with the same from shell. The service itself
+# only accepts root, system and shell uids.
+type genie_agent_service, system_server_service, service_manager_type;
+allow system_app genie_agent_service:service_manager find;
+allow shell genie_agent_service:service_manager find;
