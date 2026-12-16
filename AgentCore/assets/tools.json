@@ -115,6 +115,33 @@
       }
     },
     {
+      "name": "wake_locks",
+      "description": "Which apps kept the phone awake with the screen off (partial wake locks), longest first, with the locks' names and whether one is held now. Read from Genie's hook in Android's power manager. Use it for \"what is draining my battery?\" or \"what keeps my phone awake?\", together with resource_usage.",
+      "params": {
+        "minutes": { "type": "integer", "description": "How far back to look, in minutes (60 for the last hour, up to 10080)" }
+      },
+      "for": ["task", "voice", "trigger"],
+      "risk": "read",
+      "run": { "use": "shell", "argv": ["cmd", "genie_agent", "wakelocks", "{minutes}"] }
+    },
+    {
+      "name": "block_wake_locks",
+      "description": "Stop an app's own wake locks from keeping the phone awake: Android ignores them until unblocked, which saves battery but can stop the app's background work (music, downloads, syncing) while the screen is off. Use only when the owner asks; take the package name from wake_locks. Also lists the current blocks.",
+      "params": {
+        "package": { "type": "string", "description": "The app's package name, such as com.example.app" },
+        "blocked": { "type": "boolean", "description": "true to block, false to unblock" }
+      },
+      "for": ["task", "voice"],
+      "risk": "act",
+      "run": {
+        "use": "shell",
+        "steps": [
+          { "label": "Change", "argv": ["cmd", "genie_agent", "{blocked?block:unblock}", "power.wakelock", "{package}"] },
+          { "label": "Rules now", "argv": ["cmd", "genie_agent", "rules"] }
+        ]
+      }
+    },
+    {
       "name": "get_notifications",
       "description": "What came in on the phone: notifications from the last N minutes (messages, calls, deliveries, alerts), including ones already dismissed. Use it for questions like \"what did I miss?\", and check it before saying you don't know about the owner's messages, flights, deliveries, bills or plans.",
       "params": {
